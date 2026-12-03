@@ -8,12 +8,12 @@
 
 **One network. Six nations. Seven languages. Zero borders.**
 
-[![Live Platform](https://img.shields.io/badge/Live_Platform-turk--hub.vercel.app-E4002B?style=for-the-badge&logo=vercel&logoColor=white)](https://turk-hub.vercel.app)
+[![Live Platform](https://img.shields.io/badge/Live_Platform-turkyouthhub.org-E4002B?style=for-the-badge&logo=vercel&logoColor=white)](https://www.turkyouthhub.org)
 [![Tech Stack](https://img.shields.io/badge/Stack-React%20%7C%20FastAPI%20%7C%20PostgreSQL-0A66C2?style=for-the-badge&logo=react&logoColor=white)](#tech-stack)
 [![Languages](https://img.shields.io/badge/Languages-7%20Turkic%20%2B%20EN-00A86B?style=for-the-badge&logo=googletranslate&logoColor=white)](#features)
 [![License](https://img.shields.io/badge/License-Proprietary-black?style=for-the-badge)](#license)
 
-[**🚀 Live Demo**](https://turk-hub.vercel.app) · [**🧩 Problem**](#problem-solution) · [**✨ Features**](#features) · [**🏗️ Architecture**](#architecture) · [**🗺️ Roadmap**](#roadmap) · [**🌐 Languages**](#multilingual) · [**📄 License**](#license)
+[**🚀 Live Demo**](https://www.turkyouthhub.org) · [**🧩 Problem**](#problem-solution) · [**✨ Features**](#features) · [**🏗️ Architecture**](#architecture) · [**🗺️ Roadmap**](#roadmap) · [**🌐 Languages**](#multilingual) · [**📄 License**](#license)
 
 **🌐 Read in:**
 [🇦🇿 Azərbaycan](#azerbaijani) · [🇹🇷 Türkçe](#turkish) · [🇰🇿 Қазақша](#kazakh) · [🇺🇿 Oʻzbekcha](#uzbek) · [🇰🇬 Кыргызча](#kyrgyz) · [🇹🇲 Türkmençe](#turkmen)
@@ -54,7 +54,7 @@ The Turkic world shares deep historical, cultural, and linguistic roots, yet its
 | | |
 |---|---|
 | **Product** | Full-stack, production-deployed web platform |
-| **Live URL** | [https://turk-hub.vercel.app](https://turk-hub.vercel.app) |
+| **Live URL** | [https://www.turkyouthhub.org](https://www.turkyouthhub.org) |
 | **Markets** | 🇦🇿 Azerbaijan · 🇹🇷 Turkey · 🇰🇿 Kazakhstan · 🇺🇿 Uzbekistan · 🇰🇬 Kyrgyzstan · 🇹🇲 Turkmenistan |
 | **Interface languages** | Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, Turkmen, English |
 | **Core idea** | Borderless communication + linguistic bridge + project-centric collaboration |
@@ -170,7 +170,7 @@ flowchart LR
         A["React 18 + TypeScript<br/>Vite + Tailwind CSS<br/>7-language i18n UI"]
     end
 
-    subgraph BE["Backend · Railway"]
+    subgraph BE["Backend · Render"]
         B["FastAPI (Python 3)<br/>REST API + WebSockets<br/>JWT Authentication"]
         C["SQLAlchemy ORM<br/>Connection Pool"]
     end
@@ -187,7 +187,7 @@ flowchart LR
 
 | Principle | How it is applied |
 |-----------|-------------------|
-| **Decoupled deployment** | The frontend (Vercel) and backend (Railway) deploy and scale independently. |
+| **Decoupled deployment** | The frontend (Vercel) and backend (Render) deploy and scale independently. |
 | **Dual transport** | REST for standard operations; WebSockets for real-time chat and live updates. |
 | **Stateless auth** | JWT-based authentication keeps API instances horizontally scalable. |
 | **Persistent real-time** | Live messages are written to PostgreSQL, so history is never lost. |
@@ -201,8 +201,8 @@ flowchart LR
 
 | Layer | Technology | Hosting |
 |-------|-----------|---------|
-| **Frontend** | React 18 · TypeScript · Vite · Tailwind CSS | Vercel: [turk-hub.vercel.app](https://turk-hub.vercel.app) |
-| **Backend** | FastAPI · Python 3 · SQLAlchemy · WebSockets · JWT Authentication | Railway |
+| **Frontend** | React 18 · TypeScript · Vite · Tailwind CSS | Vercel: [www.turkyouthhub.org](https://www.turkyouthhub.org) |
+| **Backend** | FastAPI · Python 3 · SQLAlchemy · WebSockets · JWT Authentication | Render |
 | **Database** | PostgreSQL | Managed PostgreSQL |
 
 ### Why this stack?
@@ -235,7 +235,7 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant U1 as User A (Browser)
-    participant API as FastAPI (Railway)
+    participant API as FastAPI (Render)
     participant DB as PostgreSQL
     participant U2 as User B (Browser)
 
@@ -295,7 +295,7 @@ erDiagram
 | **Data persistence** | Messages and content are stored durably in PostgreSQL. |
 | **Connection health** | Pre-ping and recycling prevent dropped or stale database connections. |
 | **Isolation** | Each user profile is isolated, and private direct messages stay between participants. |
-| **Deployment** | Managed cloud hosting on Vercel and Railway with independent frontend and backend lifecycles. |
+| **Deployment** | Managed cloud hosting on Vercel and Render with independent frontend and backend lifecycles. |
 
 ---
 
@@ -303,7 +303,7 @@ erDiagram
 
 ## 🎬 Demo Walkthrough
 
-Experience the platform in about two minutes at **[turk-hub.vercel.app](https://turk-hub.vercel.app)**:
+Experience the platform in about two minutes at **[www.turkyouthhub.org](https://www.turkyouthhub.org)**:
 
 | Step | Action | What it shows |
 |------|--------|---------------|
@@ -347,7 +347,7 @@ It removes the digital, linguistic, and collaboration barriers that keep Turkic-
 
 <br>
 
-Yes. The platform is deployed and publicly accessible at [turk-hub.vercel.app](https://turk-hub.vercel.app).
+Yes. The platform is deployed and publicly accessible at [www.turkyouthhub.org](https://www.turkyouthhub.org).
 
 </details>
 
@@ -365,7 +365,7 @@ Azerbaijan, Turkey, Kazakhstan, Uzbekistan, Kyrgyzstan, and Turkmenistan. The in
 
 <br>
 
-The frontend and backend are decoupled and independently hosted (Vercel and Railway). The API uses stateless JWT authentication, and the database layer uses tuned connection pooling. These choices let each tier scale separately.
+The frontend and backend are decoupled and independently hosted (Vercel and Render). The API uses stateless JWT authentication, and the database layer uses tuned connection pooling. These choices let each tier scale separately.
 
 </details>
 
@@ -412,7 +412,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 - 🚀 Komanda yığımı, bacarıq uyğunlaşdırması və qoşulma sorğuları üçün Layihə Mərkəzi
 - 📰 Sosial lent, 24 saatlıq hekayələr, təsdiqlənmiş təşkilatlar, bildirişlər və Admin Paneli
 
-🔗 [turk-hub.vercel.app](https://turk-hub.vercel.app)
+🔗 [www.turkyouthhub.org](https://www.turkyouthhub.org)
 
 [⬆️ Yuxarı qayıt](#top)
 
@@ -435,7 +435,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 - 🚀 Takım kurma, beceri eşleştirme ve katılım talepleri için Proje Merkezi
 - 📰 Sosyal akış, 24 saatlik hikâyeler, doğrulanmış kuruluşlar, bildirimler ve Yönetici Paneli
 
-🔗 [turk-hub.vercel.app](https://turk-hub.vercel.app)
+🔗 [www.turkyouthhub.org](https://www.turkyouthhub.org)
 
 [⬆️ Başa dön](#top)
 
@@ -458,7 +458,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 - 🚀 Команда құру, дағдыларды сәйкестендіру және қосылу сұрауларына арналған Жобалар орталығы
 - 📰 Әлеуметтік лента, 24 сағаттық тарихтар, расталған ұйымдар, хабарландырулар және Әкімші панелі
 
-🔗 [turk-hub.vercel.app](https://turk-hub.vercel.app)
+🔗 [www.turkyouthhub.org](https://www.turkyouthhub.org)
 
 [⬆️ Жоғарыға оралу](#top)
 
@@ -481,7 +481,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 - 🚀 Jamoa tuzish, koʻnikmalarni moslashtirish va qoʻshilish soʻrovlari uchun Loyihalar markazi
 - 📰 Ijtimoiy lenta, 24 soatlik hikoyalar, tasdiqlangan tashkilotlar, bildirishnomalar va Admin paneli
 
-🔗 [turk-hub.vercel.app](https://turk-hub.vercel.app)
+🔗 [www.turkyouthhub.org](https://www.turkyouthhub.org)
 
 [⬆️ Yuqoriga qaytish](#top)
 
@@ -504,7 +504,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 - 🚀 Команда түзүү, көндүмдөрдү дал келтирүү жана кошулуу өтүнүчтөрү үчүн Долбоорлор борбору
 - 📰 Социалдык лента, 24 сааттык окуялар, ырасталган уюмдар, эскертмелер жана Админ панели
 
-🔗 [turk-hub.vercel.app](https://turk-hub.vercel.app)
+🔗 [www.turkyouthhub.org](https://www.turkyouthhub.org)
 
 [⬆️ Жогору кайтуу](#top)
 
@@ -527,7 +527,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 - 🚀 Topar döretmek, başarnyklary deňeşdirmek we goşulmak haýyşlary üçin Taslamalar merkezi
 - 📰 Sosial lenta, 24 sagatlyk hekaýalar, tassyklanan guramalar, bildirişler we Admin paneli
 
-🔗 [turk-hub.vercel.app](https://turk-hub.vercel.app)
+🔗 [www.turkyouthhub.org](https://www.turkyouthhub.org)
 
 [⬆️ Ýokary gaýtmak](#top)
 
@@ -542,7 +542,7 @@ TURK HUB is built for the Turkic world, so here is a short summary of the platfo
 | | |
 |---|---|
 | **Founder** | Tahmina Aliyeva |
-| **Live platform** | [https://turk-hub.vercel.app](https://turk-hub.vercel.app) |
+| **Live platform** | [https://www.turkyouthhub.org](https://www.turkyouthhub.org) |
 | **Repository** | [github.com/Alijewa25/turk-hub](https://github.com/Alijewa25/turk-hub) |
 
 For partnership, investment, pilot program, or licensing inquiries, please reach out through the GitHub repository.
@@ -555,7 +555,7 @@ For partnership, investment, pilot program, or licensing inquiries, please reach
 
 **TURK HUB is proprietary software.** The source code, design, branding, content, database schemas, translations, and all related materials are the exclusive intellectual property of the author.
 
-Unless you have prior written permission from the copyright holder, you may **not** copy, modify, distribute, sublicense, reverse-engineer, host, or create derivative works from any part of this software. Use of the live platform at [turk-hub.vercel.app](https://turk-hub.vercel.app) is subject to its terms of use.
+Unless you have prior written permission from the copyright holder, you may **not** copy, modify, distribute, sublicense, reverse-engineer, host, or create derivative works from any part of this software. Use of the live platform at [www.turkyouthhub.org](https://www.turkyouthhub.org) is subject to its terms of use.
 
 <div align="center">
 
