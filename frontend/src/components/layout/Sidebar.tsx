@@ -46,12 +46,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, user,
 
   return (
     <aside className="hidden md:flex sticky top-0 h-screen w-60 shrink-0 flex-col justify-between overflow-y-auto border-r border-neutral-900 bg-black px-3 py-2 z-40">
-      <button onClick={() => setActiveTab('home')} className="flex items-center gap-2.5 px-3 mb-4 text-left">
+      <a href="/#home" className="flex items-center gap-2.5 px-3 mb-4 text-left">
         <img src="/logo.jpg" alt={t('brandLogoAlt')} className="w-9 h-9 rounded-full object-cover" />
         <span className="font-heading text-2xl font-extrabold leading-none tracking-tight bg-gradient-to-r from-skyBlue to-cyan-300 bg-clip-text text-transparent">
           TURK HUB
         </span>
-      </button>
+      </a>
 
       <div className="mx-1 mb-1 relative">
         <div className="flex items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900/60 px-2 py-1.5">
