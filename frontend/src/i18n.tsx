@@ -123,6 +123,7 @@ const AZ: Record<string, string> = {
   cancel: 'Ləğv Et',
   publish: 'Paylaş',
   feedFooter: 'Türk Gənclərinin İnnovasiya Şəbəkəsi © 2026',
+  feedEmpty: 'Lentdə hələ paylaşım yoxdur. İlk yeniliyi paylaşın.',
   memberRole: 'Tələbə',
   storyOf: 'Hekayəsi',
 };
@@ -185,6 +186,7 @@ const TR: Record<string, string> = {
   cancel: 'İptal Et',
   publish: 'Paylaş',
   feedFooter: 'Türk Gençlerinin İnovasyon Şebekesi © 2026',
+  feedEmpty: 'Akışta henüz gönderi yok. İlk paylaşımı sen yap.',
   memberRole: 'Öğrenci',
   storyOf: 'Hikâyesi',
 };
@@ -247,6 +249,7 @@ const KK: Record<string, string> = {
   cancel: 'Болдырмау',
   publish: 'Жариялау',
   feedFooter: 'Түрік жастарының инновация желісі © 2026',
+  feedEmpty: 'Лентада әзірге жазба жоқ. Алғашқы жаңалықты бөлісіңіз.',
   memberRole: 'Студент',
   storyOf: 'Хикаясы',
 };
@@ -309,6 +312,7 @@ const KY: Record<string, string> = {
   cancel: 'Жокко чыгаруу',
   publish: 'Жарыялоо',
   feedFooter: 'Түрк жаштарынын инновациялык платформасы © 2026',
+  feedEmpty: 'Тасмада азырынча билдирүү жок. Алгачкы жаңылыкты бөлүшүңүз.',
   memberRole: 'Студент',
   storyOf: 'Хикаясы',
 };
@@ -371,6 +375,7 @@ const UZ: Record<string, string> = {
   cancel: 'Bekor qilish',
   publish: 'E\'lon qilish',
   feedFooter: 'Turkiy yoshlar innovatsiya tarmog\'i © 2026',
+  feedEmpty: 'Lentada hozircha post yo\'q. Birinchi yangilikni ulashing.',
   memberRole: 'Talaba',
   storyOf: 'Hikoyasi',
 };
@@ -433,6 +438,7 @@ const TK: Record<string, string> = {
   cancel: 'Ýatyrmak',
   publish: 'Paýlaşmak',
   feedFooter: 'Türk ýaşlarynyň innowasion ulgamy © 2026',
+  feedEmpty: 'Akymda häzirlikçe ýazgy ýok. Ilkinji täzeligi paýlaşyň.',
   memberRole: 'Okuwçy',
   storyOf: 'Hekaýasy',
 };
@@ -1563,6 +1569,7 @@ const EN: Record<string, string> = {
   feat2: 'Project, team, and resource sharing',
   feat3: 'Pan-Turkic etymological dictionary and AI translation',
   feedFooter: 'Turkic youth innovation network © 2026',
+  feedEmpty: 'No posts yet. Share the first update with your community.',
   follow: 'Follow',
   following: 'Following',
   joinTeam: 'Join the team',

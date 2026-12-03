@@ -76,7 +76,8 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
       setOpen(false);
       setDraft(EMPTY_DRAFT);
     } catch (err: any) {
-      setFormError(err?.response?.data?.detail || t('projectCreateError'));
+      const detail = err?.response?.data?.detail;
+      setFormError(typeof detail === 'string' && detail.trim() ? detail : t('projectCreateError'));
     } finally {
       setCreating(false);
     }

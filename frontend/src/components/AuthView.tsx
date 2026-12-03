@@ -96,9 +96,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
         const { res } = await tryEndpoints(['/api/auth/login', '/login', '/auth/login'], params);
         const token = res.data.access_token;
-        localStorage.setItem('token', token);
+        if (typeof token !== 'string' || !token) {
+          throw new Error('The login response did not include a session token.');
+        }
 
         const userData = res.data.user || (await fetchMe(token));
+        localStorage.setItem('token', token);
         localStorage.setItem('user', JSON.stringify(userData));
         onLoginSuccess(token, userData, false);
       } else {
@@ -122,6 +125,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
         const { res } = await tryEndpoints(['/api/auth/login', '/login', '/auth/login'], params);
         const token = res.data.access_token;
+        if (typeof token !== 'string' || !token) {
+          throw new Error('The login response did not include a session token.');
+        }
         let userData = res.data.user;
         if (!userData) {
           try {
@@ -135,12 +141,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
         onLoginSuccess(token, userData, true);
       }
     } catch (err: any) {
+      const detail = err.response?.data?.detail;
+      const message = typeof detail === 'string' && detail.trim() ? detail : null;
       if (err.response?.status === 401) {
         setError(t('loginInvalid'));
       } else if (err.response?.status === 400) {
-        setError(err.response?.data?.detail || t('registerError'));
+        setError(message || t('registerError'));
       } else {
-        setError(err.response?.data?.detail || t('genericAuthError'));
+        setError(message || t('genericAuthError'));
       }
     } finally {
       setLoading(false);

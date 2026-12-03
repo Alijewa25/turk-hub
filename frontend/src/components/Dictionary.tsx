@@ -59,30 +59,72 @@ export const Dictionary: React.FC = () => {
 
   // Axtarış funksiyası (Debounce ilə backend API-yə müraciət edir)
   useEffect(() => {
-    if (!query.trim()) {
+    const searchTerm = query.trim();
+    if (!searchTerm) {
       setResults([]);
+      setError('');
+      setLoading(false);
       return;
     }
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true);
       setError('');
       try {
-        const response = await fetch(`${API_URL}/api/dictionary?q=${encodeURIComponent(query)}`);
+        const response = await fetch(`${API_URL}/api/dictionary?q=${encodeURIComponent(searchTerm)}`, {
+          signal: controller.signal,
+        });
         if (!response.ok) {
           throw new Error(t('serverNoResponse'));
         }
-        const data = await response.json();
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) throw new Error(t('serverNoResponse'));
         setResults(data);
       } catch (err) {
-        setError(t('searchFailed'));
+        if (!controller.signal.aborted) {
+          setResults([]);
+          setError(t('searchFailed'));
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
-  }, [query]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, t]);
+
+  useEffect(() => {
+    const searchTerm = query.trim();
+    if (searchTerm.length < 2) {
+      setCompare(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`${API_URL}/api/dictionary/compare?q=${encodeURIComponent(searchTerm)}`, {
+        signal: controller.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(t('serverNoResponse'));
+          const data = await response.json();
+          return Array.isArray(data?.comparison) ? data : null;
+        })
+        .then(setCompare)
+        .catch(() => {
+          if (!controller.signal.aborted) setCompare(null);
+        });
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, t]);
 
   return (
     <div className="w-full max-w-2xl mx-auto p-4 space-y-6">
@@ -110,15 +152,6 @@ export const Dictionary: React.FC = () => {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            const qv = e.target.value.trim();
-            if (qv.length >= 2) {
-              fetch(`${API_URL}/api/dictionary/compare?q=${encodeURIComponent(qv)}`)
-                .then((r) => r.json())
-                .then((d) => setCompare(d))
-                .catch(() => setCompare(null));
-            } else {
-              setCompare(null);
-            }
           }}
           placeholder={t('searchWordPlaceholder')}
           className="w-full pl-12 pr-4 py-3.5 bg-neutral-900 border border-neutral-800 rounded-2xl text-slate-100 placeholder-neutral-500 focus:outline-none focus:border-skyBlue focus:ring-2 focus:ring-skyBlue/20 transition-all text-sm"
@@ -200,7 +233,7 @@ export const Dictionary: React.FC = () => {
             </div>
             );
           })
-        ) : query.trim() && !loading ? (
+        ) : query.trim() && !loading && !error ? (
           <div className="text-center py-8 text-xs text-slate-500 border border-dashed border-neutral-800 rounded-2xl">
             {t('noEtymologyFound').replace('{query}', query)}
           </div>

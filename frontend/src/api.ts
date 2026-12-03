@@ -540,14 +540,14 @@ export async function fetchProjects(token: string | null = null): Promise<Projec
   } catch (err: any) {
     if (err?.response?.status !== 404) {
       logApiFailure('fetchProjects', err);
-      return [];
+      throw friendlyError(err, 'Projects could not be loaded.');
     }
     try {
       const res = await axios.get(`${API_URL}/projects`, { headers: headers(token) });
       return Array.isArray(res.data) ? res.data : [];
     } catch (fallbackErr) {
       logApiFailure('fetchProjects fallback', fallbackErr);
-      return [];
+      throw friendlyError(fallbackErr, 'Projects could not be loaded.');
     }
   }
 }
@@ -620,8 +620,16 @@ export async function publishStory(
 }
 
 export async function fetchPosts(token: string | null): Promise<ApiPost[]> {
-  const posts = await safeGet<ApiPost[]>('fetchPosts', '/api/posts', token, []);
-  return Array.isArray(posts) ? posts : [];
+  try {
+    const res = await axios.get(`${API_URL}/api/posts`, { headers: headers(token) });
+    if (!Array.isArray(res.data)) {
+      throw new Error('Invalid feed response');
+    }
+    return res.data;
+  } catch (err) {
+    logApiFailure('fetchPosts', err);
+    throw friendlyError(err, 'The feed could not be loaded.');
+  }
 }
 
 export async function fetchUserPosts(userId: number, token: string | null = null): Promise<ApiPost[]> {

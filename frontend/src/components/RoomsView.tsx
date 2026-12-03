@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Globe, Send } from 'lucide-react';
-import { API_URL } from '../api';
+import { API_URL, AUTH_EXPIRED_EVENT } from '../api';
 import { useI18n } from '../i18n';
 import { UserAvatar } from './UserAvatar';
 
@@ -27,6 +27,15 @@ interface RoomChatMessage {
   system?: boolean;
 }
 
+function isRoomChatMessage(value: unknown): value is RoomChatMessage {
+  if (typeof value !== 'object' || value === null) return false;
+  const message = value as Record<string, unknown>;
+  return (
+    typeof message.content === 'string' &&
+    (message.id === undefined || typeof message.id === 'number')
+  );
+}
+
 export const RoomsView: React.FC = () => {
   const { t, lang } = useI18n();
   const rooms = ROOMS.map((room) => ({ ...room, name: t(room.nameKey) }));
@@ -35,6 +44,8 @@ export const RoomsView: React.FC = () => {
   const [messages, setMessages] = useState<RoomChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<'connecting' | 'open' | 'error'>('connecting');
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
 
   const appendMessage = (message: RoomChatMessage) => {
@@ -49,14 +60,21 @@ export const RoomsView: React.FC = () => {
     const token = localStorage.getItem('token');
     const controller = new AbortController();
     setMessages([{ content: t('chatWelcome').replace('{room}', activeRoom.name), system: true }]);
+    setHistoryLoading(true);
+    setHistoryError(false);
 
     fetch(`${API_URL}/api/rooms/${encodeURIComponent(activeRoom.id)}/messages?limit=50`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       signal: controller.signal,
     })
       .then(async (response) => {
+        if (response.status === 401) {
+          window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+        }
         if (!response.ok) throw new Error(`Room history request failed: ${response.status}`);
-        return response.json() as Promise<RoomChatMessage[]>;
+        const history: unknown = await response.json();
+        if (!Array.isArray(history)) throw new Error('Invalid room history response');
+        return history.filter(isRoomChatMessage);
       })
       .then((history) => {
         setMessages((prev) => {
@@ -68,7 +86,13 @@ export const RoomsView: React.FC = () => {
         });
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) console.error('Could not load room message history', error);
+        if (!controller.signal.aborted) {
+          console.error('Could not load room message history', error);
+          setHistoryError(true);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHistoryLoading(false);
       });
 
     return () => controller.abort();
@@ -153,10 +177,15 @@ export const RoomsView: React.FC = () => {
             return;
           }
           if (payload?.type === 'pong') return;
-          if (payload?.type === 'message' && typeof payload.content === 'string') {
-            appendMessage(payload as RoomChatMessage);
+          if (payload?.type === 'message' && isRoomChatMessage(payload)) {
+            appendMessage(payload);
             return;
           }
+          if (payload?.type === 'error') {
+            appendMessage({ content: t('errorGeneric'), system: true });
+            return;
+          }
+          if (payload && typeof payload === 'object') return;
         } catch {
         }
         appendMessage({ content: raw, system: true });
@@ -241,6 +270,12 @@ export const RoomsView: React.FC = () => {
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+          {historyLoading && <p className="text-center text-[11px] text-slate-500" role="status">{t('loading')}</p>}
+          {historyError && (
+            <p className="text-center text-[11px] text-red-400" role="alert">
+              {t('sectionLoadError').replace('{section}', activeRoom.name)}
+            </p>
+          )}
           {messages.map((msg, idx) => (
             <div
               key={msg.id ?? `${idx}-${msg.content.slice(0, 12)}`}

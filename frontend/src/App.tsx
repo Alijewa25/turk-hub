@@ -51,74 +51,6 @@ import {
 import { flagOf, formatNotificationText, translateStatic, useI18n } from './i18n';
 import { Bell, MessageCircle, Sparkles, UserPlus } from 'lucide-react';
 
-const INITIAL_POSTS: PostData[] = [
-  {
-    id: 'forum-2026-rules',
-    author: 'TÜRK FORUM 2026 Təşkilat Komitəsi',
-    country: 'Azerbaijan',
-    role: 'Rəsmi',
-    accountType: 'organization',
-    orgName: 'TÜRK FORUM 2026 Təşkilat Komitəsi',
-    isVerified: true,
-    time: 'Bu gün',
-    body: 'TÜRK FORUM 2026 - Rəsmi Sənədlər & Qaydalar.\n\nForumun məqsədi: Türk xalqları arasında akademik, mədəni və texnoloji əməkdaşlığı gücləndirmək.\n\nQaydalar: hörmətli müzakirə, elmi əsaslı arqument, çoxdilli ünsiyyətə açıq olmaq.\n\nƏtraflı sənədlər "Otaqlar/Chat" və ya Kəşf bölməsində "TÜRK FORUM 2026" altındadır.',
-    media: {
-      title: 'TÜRK FORUM 2026 - Rəsmi Sənədlər & Qaydalar',
-      description: 'İştirak qaydaları, gündəm, və forum strukturu haqqında məlumat.',
-      badge: 'Rəsmi Elan',
-      image:
-        'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80',
-    },
-    likes: 245,
-    comments: 36,
-  },
-  {
-    id: 'holberton-hackathon-2026',
-    author: 'Holberton School Azerbaijan',
-    country: 'Azerbaijan',
-    role: 'Təhsil müəssisəsi',
-    accountType: 'organization',
-    orgName: 'Holberton School Azerbaijan',
-    isVerified: true,
-    time: 'Bu gün',
-    body: 'Holberton School Azerbaijan tərəfindən TÜRK HACKATHON 2026 elan olunur!\n\nMövzu: "Pan-Türk Texnologiyaları - Birgə Gələcək"\n\nİştirakçılar: Azərbaycan, Türkiyə, Qazaxıstan, Özbəkistan, Qırğızıstan, Türkmənistan tələbələri\n\nMüraciət: Holberton School Azerbaijan ofisində və onlayn.\n\nKomandalar yaratmaq və ideyalar paylaşmaq üçün Project Hub-dan istifadə edə bilərsiniz!',
-    media: {
-      title: 'Holberton & TÜRK FORUM 2026 Hackathon Elanı',
-      description: '48 saatlıq hackathon - Türk dünyasının texnoloji gələcəyini birgə qururuq.',
-      badge: 'Hackathon 2026',
-      image:
-        'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80',
-    },
-    likes: 312,
-    comments: 58,
-  },
-  {
-    id: 'p1',
-    author: 'Tahmina Aliyeva',
-    country: 'Azerbaijan',
-    role: 'BEU Innovator',
-    time: '2 saat əvvəl',
-    body: 'Türk dilləri arasında etimoloji və süni intellekt əsaslı anında tərcümə modulunu hazırlayırıq. 3+ ölkədən komanda yığırıq!',
-    media: {
-      title: 'AI-Powered Pan-Turkic Translator',
-      description: 'Türk dilləri arasında etimoloji və süni intellekt əsaslı anında tərcümə modulu.',
-      badge: 'Min. 3 Ölkə Komandası Tələb Olunur',
-    },
-    likes: 128,
-    comments: 24,
-  },
-  {
-    id: 'p2',
-    author: 'Emre Yıldız',
-    country: 'Türkiye',
-    role: 'ODTU Mezunu',
-    time: '5 saat əvvəl',
-    body: 'Göktürk runelərini AR tətbiqində göstərmək üçün ilk prototip hazırdır. Qazaxıstan və Qırğızıstan tələbələri ilə sınaqdan keçiririk.',
-    likes: 96,
-    comments: 17,
-  },
-];
-
 const VALID_TABS = new Set([
   'home',
   'explore',
@@ -204,6 +136,8 @@ export function App() {
   const [messagesTarget, setMessagesTarget] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<PostData[]>(() => loadStored<PostData[]>('th_user_posts', []));
   const [feedPosts, setFeedPosts] = useState<PostData[]>([]);
+  const [feedLoading, setFeedLoading] = useState(true);
+  const [feedError, setFeedError] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [createMode, setCreateMode] = useState<'post' | 'story'>('post');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -308,11 +242,15 @@ export function App() {
   }, [joinedProjectIds]);
 
   const refreshFeed = useCallback(async (authToken: string) => {
+    setFeedLoading(true);
+    setFeedError(false);
     try {
       const apiPosts = await fetchPosts(authToken);
       setFeedPosts(apiPosts.map(mapApiPost));
     } catch {
-      // keep existing feed
+      setFeedError(true);
+    } finally {
+      setFeedLoading(false);
     }
   }, []);
 
@@ -620,7 +558,7 @@ export function App() {
 
   const serverIds = new Set(feedPosts.map((p) => p.id));
   const localOnly = userPosts.filter((p) => !serverIds.has(p.id));
-  const displayFeed = [...localOnly, ...feedPosts, ...INITIAL_POSTS];
+  const displayFeed = [...localOnly, ...feedPosts];
   const ownPosts = [
     ...userPosts,
     ...feedPosts.filter((p) => p.authorId === user?.id && !userPosts.some((u) => u.id === p.id)),
@@ -686,6 +624,19 @@ export function App() {
               />
               {!storiesLoaded && (
                 <div className="mb-4 text-[11px] text-neutral-500 animate-pulse">{t('loading')}</div>
+              )}
+              {feedLoading && displayFeed.length === 0 && (
+                <div className="mb-4 text-[11px] text-neutral-500" role="status">{t('loading')}</div>
+              )}
+              {feedError && (
+                <p className="mb-4 text-xs text-red-400" role="alert">
+                  {t('sectionLoadError').replace('{section}', t('navHome'))}
+                </p>
+              )}
+              {!feedLoading && !feedError && displayFeed.length === 0 && (
+                <p className="mb-4 rounded-xl border border-dashed border-neutral-800 p-6 text-center text-xs text-slate-500">
+                  {t('feedEmpty')}
+                </p>
               )}
               {displayFeed.map((post) => (
                 <PostCard
