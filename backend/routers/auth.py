@@ -421,10 +421,13 @@ async def upload_avatar(
     if ext not in allowed:
         raise HTTPException(status_code=400, detail="Yalnız şəkil formatları qəbul olunur (.jpg, .jpeg, .png, .webp)")
 
-    content = await file.read()
+    max_bytes = 5 * 1024 * 1024
+    if file.size is not None and file.size > max_bytes:
+        raise HTTPException(status_code=400, detail="Şəkil ölçüsü 5MB-dan böyük ola bilməz")
+    content = await file.read(max_bytes + 1)
     if not content:
         raise HTTPException(status_code=400, detail="Şəkil boş ola bilməz")
-    if len(content) > 5 * 1024 * 1024:
+    if len(content) > max_bytes:
         raise HTTPException(status_code=400, detail="Şəkil ölçüsü 5MB-dan böyük ola bilməz")
 
     media_type = file.content_type if file.content_type in {

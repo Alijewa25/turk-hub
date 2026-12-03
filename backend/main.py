@@ -317,24 +317,6 @@ async def request_validation_exception_handler(
     )
 
 
-SAFE_LIST_GET_PREFIXES = (
-    "/api/projects",
-    "/projects",
-    "/api/posts",
-    "/posts",
-    "/api/dictionary",
-    "/dictionary",
-    "/api/messages",
-    "/messages",
-    "/api/notifications",
-    "/notifications",
-    "/api/stories",
-    "/stories",
-    "/api/users",
-    "/users",
-)
-
-
 @app.exception_handler(Exception)
 async def catch_all_exception_handler(
     request: Request,
@@ -346,11 +328,6 @@ async def catch_all_exception_handler(
         request.url.path,
         exc_info=(type(exc), exc, exc.__traceback__),
     )
-    if request.method == "GET" and any(
-        request.url.path == prefix or request.url.path.startswith(f"{prefix}/")
-        for prefix in SAFE_LIST_GET_PREFIXES
-    ):
-        return _cors_error_response(request, status.HTTP_200_OK, [])
     return _cors_error_response(
         request,
         status.HTTP_500_INTERNAL_SERVER_ERROR,

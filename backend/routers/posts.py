@@ -361,7 +361,9 @@ async def upload_file(file: UploadFile = File(...), current_user: models.User = 
         raise HTTPException(status_code=400, detail="İcazə verilməyən fayl formatı")
 
     max_bytes = 5 * 1024 * 1024
-    content = await file.read()
+    if file.size is not None and file.size > max_bytes:
+        raise HTTPException(status_code=400, detail="Fayl ölçüsü 5MB-dan böyük ola bilməz")
+    content = await file.read(max_bytes + 1)
     if not content:
         raise HTTPException(status_code=400, detail="Fayl boş ola bilməz")
     if len(content) > max_bytes:

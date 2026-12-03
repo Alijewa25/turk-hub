@@ -1,4 +1,4 @@
-from pydantic import BaseModel, computed_field, model_validator
+from pydantic import BaseModel, Field, computed_field, model_validator
 from typing import Any, Optional, Dict, List, Literal
 from datetime import datetime
 
@@ -220,7 +220,7 @@ CommentResponse.model_rebuild()
 
 
 class TranslationRequest(BaseModel):
-    text: str
+    text: str = Field(..., min_length=1, max_length=5000)
     target_lang: str
     source_lang: Optional[str] = None
 

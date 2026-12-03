@@ -1,7 +1,9 @@
 import asyncio
 import json
 import logging
+import time
 import uuid
+from collections import deque
 from typing import List, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from jose import JWTError, jwt
@@ -80,6 +82,9 @@ def _ws_display_name(user: Optional[models.User], client_id: str) -> str:
 HEARTBEAT_INTERVAL = 15.0
 HEARTBEAT_PING = '{"type":"ping"}'
 HEARTBEAT_PONG = '{"type":"pong"}'
+CHAT_MESSAGE_MAX_CHARS = 2000
+CHAT_MESSAGE_RATE_LIMIT = 10
+CHAT_MESSAGE_RATE_WINDOW_SECONDS = 10.0
 
 
 def _heartbeat_kind(raw: str) -> Optional[str]:
@@ -111,6 +116,7 @@ async def _chat_loop(websocket: WebSocket, room_id: str, client_id: str, token: 
     db = SessionLocal()
     user = _ws_user(token, db)
     display = _ws_display_name(user, client_id)
+    message_times: deque[float] = deque()
 
     await manager.connect(websocket, room_id)
     heartbeat_task = asyncio.create_task(_ws_heartbeat(websocket))
@@ -125,6 +131,18 @@ async def _chat_loop(websocket: WebSocket, room_id: str, client_id: str, token: 
                 continue
             if kind == "pong":
                 continue
+
+            if len(data) > CHAT_MESSAGE_MAX_CHARS:
+                await websocket.send_text(json.dumps({"type": "error", "code": "message_too_long"}))
+                continue
+
+            now = time.monotonic()
+            while message_times and now - message_times[0] >= CHAT_MESSAGE_RATE_WINDOW_SECONDS:
+                message_times.popleft()
+            if len(message_times) >= CHAT_MESSAGE_RATE_LIMIT:
+                await websocket.send_text(json.dumps({"type": "error", "code": "rate_limited"}))
+                continue
+            message_times.append(now)
 
             if user:
                 message = models.RoomMessage(

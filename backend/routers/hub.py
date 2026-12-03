@@ -31,7 +31,7 @@ TRANSLATION_CACHE: dict = {}
 @router.get("/dictionary", response_model=List[schemas.DictionaryResponse])
 @router.get("/dictionary/search", response_model=List[schemas.DictionaryResponse])
 def search_dictionary(
-    q: Optional[str] = Query(None, description="Axtarış sözü"),
+    q: Optional[str] = Query(None, max_length=100, description="Axtarış sözü"),
     dialect: Optional[str] = Query(None),
     compare: Optional[bool] = Query(False),
     db: Session = Depends(get_db)
@@ -50,13 +50,13 @@ def search_dictionary(
             (models.Dictionary.proto_root.ilike(search_pattern)) |
             (models.Dictionary.etymology_note.ilike(search_pattern))
         )
-    results = safe_list_query(lambda: query.all(), db, "dictionary")
+    results = safe_list_query(lambda: query.limit(100).all(), db, "dictionary")
     return results
 
 
 @router.get("/api/dictionary/compare")
 def dictionary_compare(
-    q: str = Query(...),
+    q: str = Query(..., min_length=1, max_length=100),
     db: Session = Depends(get_db)
 ):
     search_pattern = f"%{q}%"
@@ -71,7 +71,7 @@ def dictionary_compare(
             (models.Dictionary.tm_val.ilike(search_pattern)) |
             (models.Dictionary.proto_root.ilike(search_pattern)) |
             (models.Dictionary.etymology_note.ilike(search_pattern))
-        ).all(),
+        ).limit(100).all(),
         db,
         "dictionary compare",
     )
