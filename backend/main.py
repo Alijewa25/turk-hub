@@ -261,6 +261,11 @@ CORS_ORIGINS = [
     if o.strip()
 ]
 
+# Production frontends are always allowed, regardless of CORS_ORIGINS.
+for _origin in ("https://www.turkyouthhub.org", "https://turkyouthhub.org"):
+    if _origin not in CORS_ORIGINS:
+        CORS_ORIGINS.append(_origin)
+
 # Covers Vercel preview deployments and subdomains such as
 # https://<branch>.vercel.app and https://app.turk-hub.vercel.app.
 CORS_ORIGIN_REGEX = r"https://([a-zA-Z0-9-]+\.)*(turk-hub\.)?vercel\.app"
