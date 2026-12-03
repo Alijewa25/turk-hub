@@ -90,7 +90,7 @@ export const Dictionary: React.FC = () => {
         <div className="inline-flex items-center justify-center p-3 bg-skyBlue/10 text-skyBlue rounded-2xl mb-1">
           <BookOpen className="w-8 h-8 text-skyBlue" />
         </div>
-        <h1 className="text-2xl font-bold text-slate-100">{t('dictionaryTitle')}</h1>
+        <h2 className="text-2xl font-bold text-slate-100">{t('dictionaryTitle')}</h2>
         <p className="text-xs text-slate-400">
           {t('dictionarySubtitle')}
         </p>
