@@ -193,6 +193,7 @@ function mapApiPost(p: ApiPost): PostData {
 export function App() {
   const { t, lang } = useI18n();
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+  const [authResolved, setAuthResolved] = useState(() => !localStorage.getItem('token'));
   const [user, setUser] = useState<any>(() => loadStored<any>('user', null));
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [activeTab, setActiveTab] = useState(restoreActiveTab);
@@ -316,9 +317,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setAuthResolved(true);
+      return;
+    }
+
+    let active = true;
     fetchCurrentUser(token)
       .then((freshUser) => {
+        if (!active) return;
         setUser(freshUser);
         localStorage.setItem('user', JSON.stringify(freshUser));
         if (!freshUser.country) setNeedsOnboarding(true);
@@ -327,13 +334,21 @@ export function App() {
         }
       })
       .catch((err) => {
+        if (!active) return;
         if (err?.response?.status === 401) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
           setToken(null);
           setUser(null);
         }
+      })
+      .finally(() => {
+        if (active) setAuthResolved(true);
       });
+
+    return () => {
+      active = false;
+    };
   }, [token]);
 
   useEffect(() => {
@@ -386,6 +401,14 @@ export function App() {
     else sessionStorage.removeItem('th_profile_user_id');
   }, [activeTab, profileViewUserId]);
 
+  if (!authResolved) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-black text-sm text-slate-400" role="status">
+        {t('loading')}
+      </main>
+    );
+  }
+
   if (!token) {
     return (
       <AuthView
@@ -420,6 +443,19 @@ export function App() {
     sessionStorage.setItem('th_active_tab', tab);
     window.history.replaceState(null, '', `#${tab}`);
     setMobileMenuOpen(false);
+  };
+
+  const pageTitle: Record<string, string> = {
+    home: t('navHome'),
+    explore: t('navExplore'),
+    rooms: t('navRooms'),
+    messages: t('navMessages'),
+    news: 'News & Announcements',
+    admin: 'Admin Panel',
+    dictionary: t('navDictionary'),
+    projects: t('navProjects'),
+    notifications: t('navNotifications'),
+    profile: t('navProfile'),
   };
 
   const openCreate = (mode: 'post' | 'story') => {
@@ -637,6 +673,7 @@ export function App() {
 
       <div className="min-w-0 flex-1 lg:pr-80">
         <main className="mx-auto w-full max-w-[620px] px-3 md:px-4 pt-4 pb-28 md:py-6">
+          <h1 className="sr-only">{pageTitle[activeTab] || 'TURK HUB'}</h1>
           {activeTab === 'home' && (
             <>
               <StoriesBar
