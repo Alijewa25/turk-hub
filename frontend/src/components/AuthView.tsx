@@ -192,12 +192,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
             {t('emblemTag')}
           </span>
 
-          <h1 className="mt-6 text-4xl lg:text-5xl font-black leading-tight text-slate-100">
+          <h2 className="mt-6 text-4xl lg:text-5xl font-black leading-tight text-slate-100">
             {t('heroA')}{' '}
             <span className="bg-gradient-to-r from-skyBlue via-cyan-300 to-skyBlue-hover bg-clip-text text-transparent">
               {t('heroB')}
             </span>
-          </h1>
+          </h2>
 
           <p className="mt-4 text-sm lg:text-base text-slate-400 leading-relaxed">{t('heroSub')}</p>
 
@@ -265,7 +265,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl text-center flex items-start gap-2">
+            <div role="alert" className="mb-4 p-3 bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-xl text-center flex items-start gap-2">
               <X className="w-4 h-4 shrink-0 mt-0.5" />
               {error}
             </div>
