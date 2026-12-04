@@ -66,6 +66,7 @@ interface PostComment {
   translating?: boolean;
   autoTried?: boolean;
   sameLanguage?: boolean;
+  translationError?: boolean;
 }
 
 function updateCommentTree(
@@ -92,6 +93,7 @@ function resetCommentTranslations(comments: PostComment[], targetLang: string): 
     translating: false,
     autoTried: false,
     sameLanguage: normalizeLangCode(comment.sourceLang) === targetLang,
+    translationError: false,
     replies: resetCommentTranslations(comment.replies || [], targetLang),
   }));
 }
@@ -195,7 +197,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
             sameLanguage: result.same_language === true || normalizeLangCode(result.source_lang) === target,
           }));
         })
-        .catch(() => setComments((prev) => updateCommentTree(prev, item.id, { translating: false })));
+        .catch(() =>
+          setComments((prev) => updateCommentTree(prev, item.id, { translating: false, translationError: true }))
+        );
     });
   }, [comments, lang, token]);
 
@@ -248,7 +252,11 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
       setComments((prev) => updateCommentTree(prev, item.id, { showTranslated: true }));
       return;
     }
-    setComments((prev) => updateCommentTree(prev, item.id, { translating: true, autoTried: true }));
+    setComments((prev) => updateCommentTree(prev, item.id, {
+      translating: true,
+      autoTried: true,
+      translationError: false,
+    }));
     try {
       const result = await translateCached(token, item.text, LANG_TARGET[lang], item.sourceLang, `comment:${item.id}`);
       const useful = translationChanged(result, item.text);
@@ -257,10 +265,11 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
         sourceLang: result.source_lang,
         showTranslated: useful,
         translating: false,
+        translationError: false,
         sameLanguage: result.same_language === true || normalizeLangCode(result.source_lang) === targetLang,
       }));
     } catch {
-      setComments((prev) => updateCommentTree(prev, item.id, { translating: false }));
+      setComments((prev) => updateCommentTree(prev, item.id, { translating: false, translationError: true }));
     }
   };
 
@@ -283,6 +292,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
               {c.translating ? t('translating') : c.showTranslated ? t('showOriginal') : t('translate')}
             </button>
           )}
+          {c.translationError && <span className="text-[10px] text-red-400">{t('translationFailed')}</span>}
           <button type="button" onClick={() => { setReplyTo(c); setComment(''); }} className="text-xs text-slate-500 hover:text-skyBlue">{t('reply')}</button>
           {canDelete && (
             <button type="button" onClick={() => {

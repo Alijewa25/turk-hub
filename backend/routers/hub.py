@@ -13,6 +13,7 @@ from translation_service import (
     SUPPORTED_TRANSLATION_LANGS,
     detect_translation_lang,
     external_translate,
+    is_translation_provider_error,
     normalize_translation_lang,
 )
 
@@ -302,6 +303,9 @@ async def translate_text(payload: schemas.TranslationRequest):
         return cached
 
     external = await external_translate(text, source_lang, target_lang)
+    if external and is_translation_provider_error(external):
+        logger.warning("Translation service returned provider error content")
+        external = None
     if external:
         if "PLEASE SELECT TWO DISTINCT LANGUAGES" in external.upper():
             return schemas.TranslationResponse(

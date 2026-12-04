@@ -60,6 +60,28 @@ TRANSLATION_PROVIDER_CODES = {
     "en": "en",
 }
 
+MAX_TRANSLATION_TEXT_LENGTH = 5000
+MAX_TRANSLATION_CHUNK_LENGTH = 430
+MAX_TRANSLATION_CHUNK_COUNT = 12
+MAX_TRANSLATION_TIME_SECONDS = 30
+
+PROVIDER_ERROR_PATTERNS = (
+    r"query\s+length\s+limit\s+exceeded",
+    r"max(?:imum)?\s+allowed\s+query",
+    r"\b(?:daily|hourly|monthly|minute|query|request|character|translation|api)[\s_-]*limit(?:\s+exceeded|\s+reached)?\b",
+    r"\brate[\s_-]*limit(?:ed|ing)?\b",
+    r"\btoo many requests\b",
+    r"\b(?:over_query_limit|user_rate_limit_exceeded|resource_exhausted|insufficient_quota)\b",
+    r"\bquota\b",
+    r"\b(?:unauthorized|invalid api key|authentication failed)\b",
+    r"\b(?:access denied|failed to translate|invalid request)\b",
+    r"\b(?:http(?: error)?\s*)?(?:401|403|408|429|5\d{2})\b",
+    r"\b(?:upstream|provider) error\b",
+    r"\b(?:service unavailable|temporarily unavailable|internal server error)\b",
+    r"^\s*(?:error|failed|failure|exception)\s*[:\-]",
+    r"\bmymemory warning\b",
+)
+
 TRANSLATION_LEXICON: List[dict] = [
     {"az": "salam", "tr": "merhaba", "kk": "сәлем", "uz": "salom", "tk": "salam", "ky": "салам", "en": "hello"},
     {"az": "sabahınız xeyir", "tr": "günaydın", "kk": "қайырлы таң", "uz": "xayrli tong", "tk": "ertiriňiz haýyrly", "ky": "күнүңүз жарык", "en": "good morning"},
@@ -113,6 +135,42 @@ TRANSLATION_LEXICON: List[dict] = [
     {"az": "yeni layihə", "tr": "yeni proje", "kk": "жаңа жоба", "uz": "yangi loyiha", "tm": "täze taslama", "ky": "жаңы долбоор", "en": "new project"},
     {"az": "türk dövlətləri", "tr": "türk devletleri", "kk": "түрік мемлекеттері", "uz": "turkiy davlatlar", "tm": "türk döwletleri", "ky": "түрк мамлекеттери", "en": "turkic states"},
 ]
+
+
+def is_translation_provider_error(value: str) -> bool:
+    return any(re.search(pattern, value, re.IGNORECASE) for pattern in PROVIDER_ERROR_PATTERNS)
+
+
+def _translation_chunks(text: str) -> Optional[List[tuple[str, str]]]:
+    if len(text) > MAX_TRANSLATION_TEXT_LENGTH:
+        return None
+
+    chunks: List[tuple[str, str]] = []
+    remaining = text.strip()
+    while len(remaining) > MAX_TRANSLATION_CHUNK_LENGTH:
+        window = remaining[:MAX_TRANSLATION_CHUNK_LENGTH]
+        sentence_boundaries = list(re.finditer(r"[.!?。！？](?=\s)", window))
+        if sentence_boundaries:
+            cut = sentence_boundaries[-1].end()
+        else:
+            whitespace_boundaries = list(re.finditer(r"\s+", window))
+            cut = whitespace_boundaries[-1].start() if whitespace_boundaries else MAX_TRANSLATION_CHUNK_LENGTH
+
+        chunk = remaining[:cut].strip()
+        if not chunk:
+            return None
+        remainder = remaining[len(remaining[:cut]):]
+        separator = remainder[:len(remainder) - len(remainder.lstrip())]
+        remaining = remainder[len(separator):]
+        chunks.append((chunk, separator))
+        if len(chunks) >= MAX_TRANSLATION_CHUNK_COUNT and remaining:
+            return None
+
+    if remaining:
+        chunks.append((remaining, ""))
+    if not chunks or len(chunks) > MAX_TRANSLATION_CHUNK_COUNT:
+        return None
+    return chunks
 
 
 def normalize_translation_lang(code: Optional[str]) -> str:
@@ -188,16 +246,23 @@ def _external_translate_sync(text: str, source_lang: str, target_lang: str) -> O
         method="POST",
     )
     with urllib_request.urlopen(request, timeout=8) as response:
+        if getattr(response, "status", 200) >= 400:
+            raise ValueError("Translation provider returned an HTTP error")
         data = json.loads(response.read().decode("utf-8"))
 
     if isinstance(data, dict):
+        if data.get("error") or str(data.get("status", "")).lower() in {"error", "failed"}:
+            raise ValueError("Translation provider returned an error payload")
         if isinstance(data.get("translated_text"), str):
             return data["translated_text"].strip()
         if isinstance(data.get("translation"), str):
             return data["translation"].strip()
         choices = data.get("choices")
         if isinstance(choices, list) and choices:
-            message = choices[0].get("message", {})
+            choice = choices[0]
+            if not isinstance(choice, dict) or str(choice.get("finish_reason", "")).lower() in {"error", "failed"}:
+                raise ValueError("Translation provider returned an error payload")
+            message = choice.get("message", {})
             content = message.get("content")
             if isinstance(content, str):
                 return content.strip()
@@ -227,7 +292,11 @@ def _google_translate_sync(text: str, source_lang: str, target_lang: str) -> Opt
     )
     ssl_context = ssl.create_default_context()
     with urllib_request.urlopen(request, timeout=10, context=ssl_context) as response:
+        if getattr(response, "status", 200) >= 400:
+            raise ValueError("Translation provider returned an HTTP error")
         data = json.loads(response.read().decode("utf-8"))
+    if isinstance(data, dict) and data.get("error"):
+        raise ValueError("Translation provider returned an error payload")
     segments = data[0] if isinstance(data, list) and data and isinstance(data[0], list) else []
     translated_parts = []
     for segment in segments:
@@ -252,44 +321,70 @@ def _mymemory_translate_sync(text: str, source_lang: str, target_lang: str) -> O
         method="GET",
     )
     with urllib_request.urlopen(request, timeout=10) as response:
+        if getattr(response, "status", 200) >= 400:
+            raise ValueError("Translation provider returned an HTTP error")
         data = json.loads(response.read().decode("utf-8"))
+    if isinstance(data, dict):
+        response_status = data.get("responseStatus")
+        if response_status not in (None, 200, "200", "OK"):
+            raise ValueError("Translation provider returned an error payload")
+        response_details = data.get("responseDetails")
+        if (
+            data.get("error")
+            or (isinstance(response_details, str) and is_translation_provider_error(response_details))
+        ):
+            raise ValueError("Translation provider returned an error payload")
     response_data = data.get("responseData", {}) if isinstance(data, dict) else {}
     translated = response_data.get("translatedText") if isinstance(response_data, dict) else None
     return translated.strip() if isinstance(translated, str) else None
 
 
-async def external_translate(text: str, source_lang: str, target_lang: str) -> Optional[str]:
-    try:
-        google_result = await asyncio.to_thread(
-            _google_translate_sync,
-            text,
-            source_lang,
-            target_lang,
-        )
-        if google_result and google_result.strip() != text.strip():
-            return google_result.strip()
-    except Exception as exc:
-        logger.warning("Google translation fallback failed: %s", exc)
-    try:
-        mymemory_result = await asyncio.to_thread(
-            _mymemory_translate_sync,
-            text,
-            source_lang,
-            target_lang,
-        )
-        if mymemory_result and mymemory_result.strip() != text.strip():
-            return mymemory_result.strip()
-    except Exception as exc:
-        logger.warning("MyMemory translation fallback failed: %s", exc)
-    try:
-        llm_result = await asyncio.to_thread(
-            _external_translate_sync,
-            text,
-            source_lang,
-            target_lang,
-        )
-        if llm_result and llm_result.strip() != text.strip():
-            return llm_result.strip()
-    except Exception as exc:
-        logger.warning("LLM translation provider failed: %s", exc)
+async def _translate_chunk(text: str, source_lang: str, target_lang: str) -> Optional[str]:
+    providers = (
+        ("Google", _google_translate_sync),
+        ("MyMemory", _mymemory_translate_sync),
+        ("LLM", _external_translate_sync),
+    )
+    for provider_name, provider in providers:
+        try:
+            result = await asyncio.to_thread(provider, text, source_lang, target_lang)
+            if not isinstance(result, str) or not result.strip():
+                continue
+            result = result.strip()
+            if is_translation_provider_error(result):
+                logger.warning("%s translation provider returned an error response", provider_name)
+                continue
+            if result != text.strip():
+                return result
+        except Exception as exc:
+            logger.warning("%s translation fallback failed: %s", provider_name, exc)
     return None
+
+
+async def _translate_chunks(
+    chunks: List[tuple[str, str]],
+    source_lang: str,
+    target_lang: str,
+) -> Optional[str]:
+    translated_parts = []
+    for chunk, separator in chunks:
+        translated = await _translate_chunk(chunk, source_lang, target_lang)
+        if not translated:
+            return None
+        translated_parts.append(translated)
+        translated_parts.append(separator)
+    return "".join(translated_parts).strip()
+
+
+async def external_translate(text: str, source_lang: str, target_lang: str) -> Optional[str]:
+    chunks = _translation_chunks(text)
+    if not chunks:
+        return None
+    try:
+        return await asyncio.wait_for(
+            _translate_chunks(chunks, source_lang, target_lang),
+            timeout=MAX_TRANSLATION_TIME_SECONDS,
+        )
+    except asyncio.TimeoutError:
+        logger.warning("Translation exceeded its total time limit")
+        return None

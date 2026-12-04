@@ -199,16 +199,53 @@ export interface TranslationResult {
   same_language?: boolean;
 }
 
+const MAX_TRANSLATION_TEXT_LENGTH = 5000;
+const MAX_TRANSLATION_CHUNK_LENGTH = 430;
+const MAX_TRANSLATION_CHUNK_COUNT = 12;
+
+function isTranslationProviderError(value: string): boolean {
+  return /query\s+length\s+limit\s+exceeded|max(?:imum)?\s+allowed\s+query|(?:daily|hourly|monthly|minute|query|request|character|translation|api)[\s_-]*limit(?:\s+exceeded|\s+reached)?|rate[\s_-]*limit(?:ed|ing)?|too many requests|over_query_limit|user_rate_limit_exceeded|resource_exhausted|insufficient_quota|quota|unauthorized|invalid api key|authentication failed|access denied|failed to translate|invalid request|(?:http(?: error)?\s*)?(?:401|403|408|429|5\d{2})|(?:upstream|provider) error|service unavailable|temporarily unavailable|internal server error|^\s*(?:error|failed|failure|exception)\s*[:\-]|mymemory warning/i.test(value);
+}
+
+function splitTranslationText(text: string): Array<{ text: string; separator: string }> {
+  if (text.length > MAX_TRANSLATION_TEXT_LENGTH) return [];
+  const chunks: Array<{ text: string; separator: string }> = [];
+  let remaining = text.trim();
+  while (remaining.length > MAX_TRANSLATION_CHUNK_LENGTH) {
+    const window = remaining.slice(0, MAX_TRANSLATION_CHUNK_LENGTH);
+    const sentenceBoundaries = [...window.matchAll(/[.!?。！？](?=\s)/g)];
+    const whitespaceBoundaries = [...window.matchAll(/\s+/g)];
+    const cut = sentenceBoundaries.length
+      ? sentenceBoundaries[sentenceBoundaries.length - 1].index! + sentenceBoundaries[sentenceBoundaries.length - 1][0].length
+      : whitespaceBoundaries.length
+        ? whitespaceBoundaries[whitespaceBoundaries.length - 1].index!
+        : MAX_TRANSLATION_CHUNK_LENGTH;
+    const chunk = remaining.slice(0, cut).trim();
+    if (!chunk) return [];
+    const remainder = remaining.slice(cut);
+    const separator = remainder.match(/^\s*/)?.[0] || '';
+    remaining = remainder.slice(separator.length);
+    chunks.push({ text: chunk, separator });
+    if (chunks.length >= MAX_TRANSLATION_CHUNK_COUNT && remaining) return [];
+  }
+  if (remaining) chunks.push({ text: remaining, separator: '' });
+  return chunks.length && chunks.length <= MAX_TRANSLATION_CHUNK_COUNT ? chunks : [];
+}
+
 function cleanTranslationResult(result: TranslationResult, original: string): TranslationResult {
+  const translatedText = typeof result?.translated_text === 'string' ? result.translated_text.trim() : '';
+  if (!translatedText || isTranslationProviderError(translatedText)) {
+    throw new Error('Translation failed');
+  }
   const sourceLang = normalizeLangCode(result.source_lang);
   const targetLang = normalizeLangCode(result.target_lang);
   const sameLanguage =
     result.same_language === true ||
     (Boolean(sourceLang) && sourceLang === targetLang) ||
-    /PLEASE SELECT TWO DISTINCT LANGUAGES/i.test(result.translated_text || '');
+    /PLEASE SELECT TWO DISTINCT LANGUAGES/i.test(translatedText);
   return {
     ...result,
-    translated_text: sameLanguage ? original : result.translated_text,
+    translated_text: sameLanguage ? original : translatedText,
     source_lang: sourceLang,
     target_lang: targetLang,
     same_language: sameLanguage,
@@ -234,6 +271,9 @@ export async function translateText(
       same_language: Boolean(normalizedSource && normalizedSource === normalizedTarget),
     };
   }
+
+  const chunks = splitTranslationText(clean);
+  if (!chunks.length) throw new Error('Translation failed');
 
   if (normalizedSource && normalizedSource !== 'auto' && normalizedSource === normalizedTarget) {
     return {
@@ -273,78 +313,85 @@ export async function translateText(
     }
   }
 
+  if (backendError?.response?.status && backendError.response.status !== 404) {
+    throw friendlyError(backendError, 'Tərcümə alınmadı.');
+  }
+
   const inferredSource = normalizedSource && normalizedSource !== 'auto'
     ? normalizedSource
     : (/[ґА-яЁёӘәҒғҚқӨөҰұҮүҺһІі]/u.test(clean)
       ? (/ҚқҒғӨөҰұҮүҺһІі/u.test(clean) ? 'kk' : 'ky')
       : (/[ıİəƏşŞçÇğĞöÖüÜ]/u.test(clean) ? 'az' : 'en'));
-  const myMemorySources = normalizedSource && normalizedSource !== 'auto'
-    ? [normalizedSource]
-    : ['Autodetect', inferredSource, 'en', 'tr', 'az'];
-  for (const myMemorySource of [...new Set(myMemorySources)]) {
-    try {
-      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(myMemorySource)}|${encodeURIComponent(normalizedTarget)}`;
-      const response = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' } });
-      if (response.ok) {
-        const data = await response.json();
-        const translated = typeof data?.responseData?.translatedText === 'string'
-          ? data.responseData.translatedText.trim()
-          : '';
-        if (
-          translated &&
-          translated !== clean &&
-          !/MYMEMORY WARNING/i.test(translated)
-        ) {
-          const detectedSource = typeof data?.responseData?.detectedLanguage === 'string'
-            ? data.responseData.detectedLanguage.toLowerCase()
-            : myMemorySource === 'Autodetect' ? 'auto' : myMemorySource;
-          return cleanTranslationResult({
-            original_text: clean,
-            translated_text: translated,
-            source_lang: normalizeLangCode(detectedSource),
-            target_lang: normalizedTarget,
-            provider: 'mymemory-browser',
-          }, clean);
+  const myMemorySources = [normalizedSource && normalizedSource !== 'auto' ? normalizedSource : 'Autodetect'];
+  const translatedParts: string[] = [];
+  let fallbackRequestCount = 0;
+  for (const chunk of chunks) {
+    let translatedChunk = '';
+    for (const myMemorySource of [...new Set(myMemorySources)]) {
+      if (fallbackRequestCount >= MAX_TRANSLATION_CHUNK_COUNT) break;
+      try {
+        fallbackRequestCount += 1;
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk.text)}&langpair=${encodeURIComponent(myMemorySource)}|${encodeURIComponent(normalizedTarget)}`;
+        const response = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' } });
+        if (response.ok) {
+          const data = await response.json();
+          const responseStatus = data?.responseStatus;
+          const translated = typeof data?.responseData?.translatedText === 'string'
+            ? data.responseData.translatedText.trim()
+            : '';
+          if (
+            !data?.error &&
+            (responseStatus == null || [200, '200', 'OK'].includes(responseStatus)) &&
+            !(typeof data?.responseDetails === 'string' && isTranslationProviderError(data.responseDetails)) &&
+            translated &&
+            translated !== chunk.text &&
+            !isTranslationProviderError(translated)
+          ) {
+            translatedChunk = translated;
+            break;
+          }
+        }
+      } catch {
+        // Try the next public provider/source pair.
+      }
+    }
+
+    if (!translatedChunk) {
+      for (const lingvaBase of ['https://lingva.ml', 'https://lingva.lunar.icu']) {
+        if (fallbackRequestCount >= MAX_TRANSLATION_CHUNK_COUNT) break;
+        try {
+          fallbackRequestCount += 1;
+          const response = await fetch(
+            `${lingvaBase}/api/v1/auto/${encodeURIComponent(normalizedTarget)}/${encodeURIComponent(chunk.text)}`,
+            { method: 'GET', headers: { Accept: 'application/json' } }
+          );
+          if (response.ok) {
+            const data = await response.json();
+            const translated = typeof data?.translation === 'string' ? data.translation.trim() : '';
+            if (!data?.error && translated && translated !== chunk.text && !isTranslationProviderError(translated)) {
+              translatedChunk = translated;
+              break;
+            }
+          }
+        } catch {
+          // Try the next Lingva instance.
         }
       }
-    } catch {
-      // Try the next public provider/source pair.
     }
+    if (!translatedChunk) throw friendlyError(backendError, 'Tərcümə alınmadı.');
+    translatedParts.push(translatedChunk, chunk.separator);
   }
 
-  for (const lingvaBase of [
-    'https://lingva.ml',
-    'https://lingva.lunar.icu',
-  ]) {
-    try {
-      const response = await fetch(
-        `${lingvaBase}/api/v1/auto/${encodeURIComponent(normalizedTarget)}/${encodeURIComponent(clean)}`,
-        { method: 'GET', headers: { Accept: 'application/json' } }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        const translated = typeof data?.translation === 'string'
-          ? data.translation.trim()
-          : '';
-        if (translated && translated !== clean) {
-          return cleanTranslationResult({
-            original_text: clean,
-            translated_text: translated,
-            source_lang: inferredSource,
-            target_lang: normalizedTarget,
-            provider: 'lingva-browser',
-          }, clean);
-        }
-      }
-    } catch {
-      // Try the next Lingva instance.
-    }
-  }
-
-  throw friendlyError(backendError, 'Tərcümə alınmadı.');
+  return cleanTranslationResult({
+    original_text: clean,
+    translated_text: translatedParts.join('').trim(),
+    source_lang: normalizedSource || inferredSource,
+    target_lang: normalizedTarget,
+    provider: 'browser-fallback',
+  }, clean);
 }
 
-const TRANSLATION_CACHE_VERSION = 'th_translation_v5_';
+const TRANSLATION_CACHE_VERSION = 'th_translation_v6_';
 const LEGACY_TRANSLATION_CACHE_PREFIX = 'th_translation:';
 const translationCache = new Map<string, TranslationResult>();
 let legacyTranslationCacheCleared = false;
@@ -389,15 +436,22 @@ export async function translateCached(
   }
   const cacheKey = `${cacheScope || 'text'}:${targetLang}:${sourceLang || 'auto'}:${clean}`;
   const cached = translationCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    try {
+      return cleanTranslationResult(cached, clean);
+    } catch {
+      translationCache.delete(cacheKey);
+    }
+  }
   const storageKey = `${TRANSLATION_CACHE_VERSION}${cacheKey}`;
   if (typeof localStorage !== 'undefined') {
     try {
       const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed = JSON.parse(stored) as TranslationResult;
-        translationCache.set(cacheKey, parsed);
-        return parsed;
+        const safeResult = cleanTranslationResult(parsed, clean);
+        translationCache.set(cacheKey, safeResult);
+        return safeResult;
       }
     } catch {
       localStorage.removeItem(storageKey);
@@ -422,6 +476,7 @@ export function translationChanged(result: TranslationResult, original: string):
   return (
     Boolean(translated) &&
     translated !== (original || '').trim() &&
+    !isTranslationProviderError(translated) &&
     result.same_language !== true &&
     !/PLEASE SELECT TWO DISTINCT LANGUAGES/i.test(translated) &&
     sourceLang !== targetLang

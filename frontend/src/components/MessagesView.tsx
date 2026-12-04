@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Send } from 'lucide-react';
 import { API_URL, DirectMessage, fetchUserByUsername, fetchUserStats, translateCached, translationChanged } from '../api';
 import { LANG_TARGET, langDisplayName, useI18n } from '../i18n';
@@ -41,7 +41,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [translations, setTranslations] = useState<
-    Record<number, { text: string; sourceLang: string; show: boolean; loading: boolean; targetLang: string; done: boolean }>
+    Record<number, { text: string; sourceLang: string; show: boolean; loading: boolean; targetLang: string; done: boolean; error: boolean }>
   >({});
   const pollRef = useRef<number | null>(null);
   const fetchInFlightRef = useRef<boolean>(false);
@@ -146,39 +146,44 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     }
   }, [incomingMessage, activeUser?.id, currentUser?.id]);
 
+  const translateMessage = useCallback(async (message: any) => {
+    const target = LANG_TARGET[lang];
+    setTranslations((prev) => ({
+      ...prev,
+      [message.id]: { text: '', sourceLang: '', show: false, loading: true, targetLang: target, done: false, error: false },
+    }));
+    try {
+      const result = await translateCached(token, message.content, target);
+      const useful = translationChanged(result, message.content);
+      setTranslations((prev) => ({
+        ...prev,
+        [message.id]: {
+          text: useful ? result.translated_text : '',
+          sourceLang: result.source_lang,
+          show: useful,
+          loading: false,
+          targetLang: target,
+          done: true,
+          error: false,
+        },
+      }));
+    } catch {
+      setTranslations((prev) => ({
+        ...prev,
+        [message.id]: { text: '', sourceLang: '', show: false, loading: false, targetLang: target, done: true, error: true },
+      }));
+    }
+  }, [lang, token]);
+
   useEffect(() => {
     const target = LANG_TARGET[lang];
     messages.forEach((message) => {
       if (!message?.content?.trim()) return;
       const existing = translations[message.id];
       if (existing?.targetLang === target || existing?.loading) return;
-      setTranslations((prev) => ({
-        ...prev,
-        [message.id]: { text: '', sourceLang: '', show: false, loading: true, targetLang: target, done: false },
-      }));
-      translateCached(token, message.content, target)
-        .then((result) => {
-          const useful = translationChanged(result, message.content);
-          setTranslations((prev) => ({
-            ...prev,
-            [message.id]: {
-              text: useful ? result.translated_text : '',
-              sourceLang: result.source_lang,
-              show: useful,
-              loading: false,
-              targetLang: target,
-              done: true,
-            },
-          }));
-        })
-        .catch(() =>
-          setTranslations((prev) => ({
-            ...prev,
-            [message.id]: { text: '', sourceLang: '', show: false, loading: false, targetLang: target, done: true },
-          }))
-        );
+      void translateMessage(message);
     });
-  }, [messages, lang, token, translations]);
+  }, [messages, lang, translations, translateMessage]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,20 +261,22 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{display}</p>
-                  {tr?.text && (
+                  {tr?.error && <p className="mt-1 text-[10px] text-red-400">{t('translationFailed')}</p>}
+                  {(tr?.text || tr?.error || tr?.loading) && (
                     <button
                       type="button"
-                      onClick={() =>
-                        setTranslations((prev) => ({
-                          ...prev,
-                          [m.id]: { ...prev[m.id], show: !prev[m.id]?.show },
-                        }))
-                      }
+                      disabled={tr?.loading}
+                      onClick={() => tr?.text
+                        ? setTranslations((prev) => ({
+                            ...prev,
+                            [m.id]: { ...prev[m.id], show: !prev[m.id]?.show },
+                          }))
+                        : void translateMessage(m)}
                       className={`mt-1 block text-[9px] font-medium transition-colors ${
                         mine ? 'text-black/60 hover:text-black' : 'text-slate-500 hover:text-skyBlue'
                       }`}
                     >
-                      {tr.show ? `🔙 ${t('showOriginal')}` : `🌐 ${t('translate')}`}
+                      {tr?.loading ? t('translating') : tr?.show ? `🔙 ${t('showOriginal')}` : `🌐 ${t('translate')}`}
                     </button>
                   )}
                   {tr?.show && tr.text && (
