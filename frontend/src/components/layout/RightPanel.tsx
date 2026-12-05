@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ArrowRight, Rocket, Sparkles, TrendingUp, X } from 'lucide-react';
-import { fetchNews, FollowUser, NewsItem, ProjectItem } from '../../api';
+import { fetchNews, FollowUser, NewsItem, ProjectItem, SUPPORT_EMAIL } from '../../api';
 import { type LangCode, useI18n } from '../../i18n';
 import { UserAvatar } from '../UserAvatar';
 import { AccountBadge } from '../AccountBadge';
@@ -24,37 +24,37 @@ type FooterLinkKey = (typeof FOOTER_LINK_KEYS)[number];
 const INFO_CONTENT: Record<LangCode, Record<FooterLinkKey, string>> = {
   AZ: {
     aboutUs: 'Turk Hub altı türk dövlətinin gənclərini layihə, bilik və mədəniyyət ətrafında birləşdirən Pan-Türk şəbəkəsidir.',
-    help: 'Dəstək üçün support@turkhub.az ünvanına yazın. Hesab, təhlükəsizlik və icma qaydaları ilə bağlı suallarınızı cavablandıracağıq.',
+    help: 'Hesab, təhlükəsizlik və icma qaydaları ilə bağlı suallarınız üçün dəstək komandamıza yazın.',
     terms: 'Hörmətli ünsiyyət, həqiqi məlumat və təhlükəsiz əməkdaşlıq əsas qaydalarımızdır. Ayrı-seçkilik, təqib və spam icmada qəbul edilmir.',
     privacy: 'Profil və paylaşım məlumatlarınızı Turk Hub xidmətini işlətmək üçün istifadə edirik. Məlumatlarınızı satmırıq; hesabınızı silmək üçün dəstəyə yazın.',
   },
   TR: {
     aboutUs: 'Turk Hub, altı Türk devletinin gençlerini proje, bilgi ve kültür etrafında buluşturan Pan-Türk bir ağdır.',
-    help: 'Destek için support@turkhub.az adresine yazın. Hesap, güvenlik ve topluluk kuralları sorularınızı yanıtlayacağız.',
+    help: 'Hesap, güvenlik ve topluluk kurallarıyla ilgili sorularınız için destek ekibimize yazın.',
     terms: 'Saygılı iletişim, doğru bilgi ve güvenli iş birliği temel kurallarımızdır. Ayrımcılık, taciz ve spam toplulukta kabul edilmez.',
     privacy: 'Profil ve gönderi bilgilerinizi Turk Hub hizmetini işletmek için kullanırız. Verilerinizi satmayız; hesabınızı silmek için desteğe yazın.',
   },
   KK: {
     aboutUs: 'Turk Hub — алты түркі мемлекетінің жастарын жоба, білім және мәдениет айналасында біріктіретін пантүркілік желі.',
-    help: 'Қолдау үшін support@turkhub.az мекенжайына жазыңыз. Тіркелгі, қауіпсіздік және қауымдастық ережелері бойынша көмектесеміз.',
+    help: 'Тіркелгі, қауіпсіздік және қауымдастық ережелері туралы сұрақтарыңыз болса, қолдау қызметіне жазыңыз.',
     terms: 'Сыйластық, шынайы ақпарат және қауіпсіз ынтымақтастық — негізгі қағидаларымыз. Кемсітуге, қудалауға және спамға жол берілмейді.',
     privacy: 'Профиль және жарияланым деректерін Turk Hub қызметін ұсыну үшін қолданамыз. Деректерді сатпаймыз; есептік жазбаны жою үшін қолдауға жазыңыз.',
   },
   KY: {
     aboutUs: 'Turk Hub — алты түрк мамлекетинин жаштарын долбоор, билим жана маданият айланасында бириктирген пан-түрк тармагы.',
-    help: 'Колдоо үчүн support@turkhub.az дарегине жазыңыз. Каттоо эсеби, коопсуздук жана коомдук эрежелер боюнча жардам беребиз.',
+    help: 'Аккаунт, коопсуздук жана коомдук эрежелер боюнча суроолоруңуз болсо, колдоо кызматына жазыңыз.',
     terms: 'Сый-урмат, чыныгы маалымат жана коопсуз кызматташуу — негизги эрежелерибиз. Басмырлоо, куугунтук жана спам кабыл алынбайт.',
     privacy: 'Профиль жана жарыя маалыматтарын Turk Hub кызматын иштетүү үчүн колдонобуз. Маалыматтарды сатпайбыз; аккаунтту өчүрүү үчүн колдоого жазыңыз.',
   },
   UZ: {
     aboutUs: 'Turk Hub — olti turkiy davlat yoshlarini loyiha, bilim va madaniyat atrofida birlashtiruvchi pan-turkiy tarmoq.',
-    help: 'Yordam uchun support@turkhub.az manziliga yozing. Hisob, xavfsizlik va hamjamiyat qoidalari bo‘yicha yordam beramiz.',
+    help: 'Hisob, xavfsizlik va hamjamiyat qoidalari bo‘yicha savollaringiz bo‘lsa, yordam xizmatiga yozing.',
     terms: 'Hurmatli muloqot, haqiqiy ma’lumot va xavfsiz hamkorlik asosiy qoidalarimizdir. Kamsitish, ta’qib va spamga yo‘l qo‘yilmaydi.',
     privacy: 'Profil va post ma’lumotlaridan Turk Hub xizmatini ishlatish uchun foydalanamiz. Ma’lumotlaringizni sotmaymiz; hisobni o‘chirish uchun yordamga yozing.',
   },
   TK: {
     aboutUs: 'Turk Hub — alty türk döwletiniň ýaşlaryny taslama, bilim we medeniýet daşynda birleşdirýän pan-türk torudyr.',
-    help: 'Goldaw üçin support@turkhub.az salgysyna ýazyň. Hasap, howpsuzlyk we jemgyýet düzgünleri boýunça kömek bereris.',
+    help: 'Hasap, howpsuzlyk we jemgyýet düzgünleri barada soraglaryňyz bolsa, goldaw toparyna ýazyň.',
     terms: 'Hormat, hakyky maglumat we howpsuz hyzmatdaşlyk esasy düzgünlerimizdir. Ählumumy kemsitme, azar bermek we spam kabul edilmeýär.',
     privacy: 'Profil we paýlaşma maglumatlaryny Turk Hub hyzmatyny işletmek üçin ulanýarys. Maglumatlaryňyzy satmaýarys; hasaby pozmak üçin goldawa ýazyň.',
   },
@@ -68,6 +68,7 @@ const InfoModal: React.FC<{ linkKey: FooterLinkKey; lang: LangCode; title: strin
   closeLabel,
 }) => {
   const content = INFO_CONTENT[lang] || INFO_CONTENT.AZ;
+  const { t } = useI18n();
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -97,6 +98,15 @@ const InfoModal: React.FC<{ linkKey: FooterLinkKey; lang: LangCode; title: strin
           </button>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-slate-300">{content[linkKey]}</p>
+        {linkKey === 'help' && (
+          SUPPORT_EMAIL ? (
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-3 inline-flex text-sm font-semibold text-skyBlue hover:underline">
+              {SUPPORT_EMAIL}
+            </a>
+          ) : (
+            <p className="mt-3 text-sm leading-relaxed text-slate-400">{t('supportContactUnavailable')}</p>
+          )
+        )}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Check, ChevronDown, Globe2, Layers, Sparkles, Users, X } from 'lucide-react';
 import { LANG_META, UNION_COUNTRIES, type LangCode, useI18n } from '../i18n';
-import { API_URL } from '../api';
+import { API_URL, SUPPORT_EMAIL } from '../api';
 
 export interface AuthUser {
   id?: number;
@@ -25,12 +25,12 @@ interface AuthViewProps {
 
 const BRAND_FLAGS = ['🇦🇿', '🇹🇷', '🇰🇿', '🇺🇿', '🇰🇬', '🇹🇲'];
 const RECOVERY_CONTENT: Record<LangCode, { title: string; body: string }> = {
-  AZ: { title: 'Şifrəni unutdum', body: 'Hesab bərpası üçün support@turkhub.az ünvanına yazın. E-poçt ünvanınızı və istifadəçi adınızı qeyd edin; dəstək komandamız növbəti addımları izah edəcək.' },
-  TR: { title: 'Parolamı unuttum', body: 'Hesabınızı kurtarmak için support@turkhub.az adresine yazın. E-posta adresinizi ve kullanıcı adınızı ekleyin; destek ekibimiz sonraki adımları paylaşacaktır.' },
-  KK: { title: 'Құпия сөзді ұмыттым', body: 'Есептік жазбаңызды қалпына келтіру үшін support@turkhub.az мекенжайына жазыңыз. Электрондық поштаңыз бен пайдаланушы атыңызды көрсетіңіз.' },
-  KY: { title: 'Сырсөзүмдү унуттум', body: 'Аккаунтту калыбына келтирүү үчүн support@turkhub.az дарегине жазыңыз. Электрондук почтаңызды жана колдонуучу атыңызды көрсөтүңүз.' },
-  UZ: { title: 'Parolni unutdim', body: 'Hisobni tiklash uchun support@turkhub.az manziliga yozing. Elektron pochtangiz va foydalanuvchi nomingizni ko‘rsating.' },
-  TK: { title: 'Parolymy untdum', body: 'Hasaby dikeltmek üçin support@turkhub.az salgysyna ýazyň. E-poçtaňyzy we ulanyjy adyňyzy görkeziň.' },
+  AZ: { title: 'Şifrəni unutdum', body: 'Hesabınızı bərpa etmək üçün dəstək ünvanına yazın. Müraciətdə hesab e-poçtunuzu və istifadəçi adınızı qeyd edin.' },
+  TR: { title: 'Parolamı unuttum', body: 'Hesabınızı kurtarmak için destek ekibimize e-posta gönderin. Mesajda hesabınızın e-posta adresini ve kullanıcı adınızı belirtin.' },
+  KK: { title: 'Құпия сөзді ұмыттым', body: 'Есептік жазбаңызды қалпына келтіру үшін қолдау қызметіне жазыңыз. Хабарламада тіркелгіңізге байланған электрондық пошта мен пайдаланушы атыңызды көрсетіңіз.' },
+  KY: { title: 'Сырсөзүмдү унуттум', body: 'Аккаунтту калыбына келтирүү үчүн колдоо кызматына жазыңыз. Катта аккаунтка байланган электрондук почтаны жана колдонуучу атыңызды көрсөтүңүз.' },
+  UZ: { title: 'Parolni unutdim', body: 'Hisobni tiklash uchun yordam xizmatiga xat yozing. Murojaatda hisobingizga bog‘langan elektron pochta manzili va foydalanuvchi nomini ko‘rsating.' },
+  TK: { title: 'Parolymy untdum', body: 'Hasaby dikeltmek üçin goldaw toparyna hat ýazyň. Hatda hasabyňyza bagly e-poçta salgysyny we ulanyjy adyňyzy görkeziň.' },
 };
 
 export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
@@ -435,13 +435,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-slate-300">{RECOVERY_CONTENT[lang].body}</p>
-              <a
-                href="mailto:support@turkhub.az"
-                className="mt-4 inline-flex text-sm font-semibold text-skyBlue hover:underline"
-              >
-                support@turkhub.az
-              </a>
+              <p className="mt-4 text-sm leading-relaxed text-slate-300">
+                {SUPPORT_EMAIL ? RECOVERY_CONTENT[lang].body : t('supportContactUnavailable')}
+              </p>
+              {SUPPORT_EMAIL && (
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="mt-4 inline-flex text-sm font-semibold text-skyBlue hover:underline"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+              )}
             </div>
           </div>
         )}

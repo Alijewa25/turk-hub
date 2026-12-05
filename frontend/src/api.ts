@@ -29,6 +29,10 @@ function resolveApiUrl(): string {
 
 export const API_URL = resolveApiUrl();
 export const API_BASE_URL = API_URL;
+const configuredSupportEmail = (import.meta.env.VITE_SUPPORT_EMAIL || '').trim();
+export const SUPPORT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configuredSupportEmail)
+  ? configuredSupportEmail
+  : '';
 
 export function resolveMediaUrl(url?: string | null): string | null {
   if (!url) return null;
