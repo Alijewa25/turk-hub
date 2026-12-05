@@ -906,7 +906,7 @@ export function timeAgo(iso?: string | null, language?: string): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   const relativeTime = new Intl.RelativeTimeFormat(resolveDateLocale(normalizeLangCode(language)), {
     numeric: 'auto',
     style: 'short',

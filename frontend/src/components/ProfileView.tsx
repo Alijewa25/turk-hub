@@ -260,6 +260,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const currentAvatar = isOwnProfile
     ? (avatarUrl || profileUser?.avatar_url || profileUser?.profile_picture)
     : (profileUser?.avatar_url ?? profileUser?.profile_picture);
+  const profileDetails = [
+    profileUser?.country
+      ? `${flagOf(profileUser.country)} ${localizedCountryName(profileUser.country, lang)}`
+      : '',
+    localizedRole(profileUser?.university, lang, ''),
+  ].filter(Boolean).join(' · ');
   const profileItems = activeProfileTab === 'saved' ? savedPosts : userPosts;
 
   return (
@@ -295,7 +301,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               />
             </div>
             <p className="text-xs text-slate-400">@{profileUser?.username}</p>
-            <p className="text-xs text-slate-400 mt-2">{flagOf(profileUser?.country)} {localizedCountryName(profileUser?.country, lang)} · {localizedRole(profileUser?.university, lang, t('studentRole'))}</p>
+            {profileDetails && <p className="text-xs text-slate-400 mt-2">{profileDetails}</p>}
             <p className="text-xs text-slate-300 mt-2">{profileUser?.bio || t('noBio')}</p>
           </div>
 
@@ -413,7 +419,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               isVerified: item.author?.is_verified ?? profileUser?.is_verified,
               isAdmin: item.author?.is_admin ?? profileUser?.is_admin,
               country: item.author?.country || profileUser?.country || '',
-              role: item.author?.university || profileUser?.university || t('studentRole'),
+              role: item.author?.university || profileUser?.university || '',
               time: item.created_at ? new Date(item.created_at).toLocaleString() : '',
               createdAt: item.created_at,
               body: item.body || '',

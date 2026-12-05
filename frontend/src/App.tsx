@@ -48,7 +48,7 @@ import {
   timeAgo,
   unfollowUser,
 } from './api';
-import { flagOf, formatNotificationText, translateStatic, useI18n } from './i18n';
+import { formatNotificationText, translateStatic, useI18n } from './i18n';
 import { Bell, MessageCircle, Sparkles, UserPlus } from 'lucide-react';
 
 const VALID_TABS = new Set([
@@ -101,7 +101,7 @@ function mapApiPost(p: ApiPost): PostData {
     isVerified: p.author?.is_verified,
     isAdmin: p.author?.is_admin,
     country: p.author?.country || '',
-    role: p.author?.university || translateStatic('studentRole'),
+    role: p.author?.university || '',
     time: timeAgo(p.created_at) || '',
     createdAt: p.created_at,
     body: p.body || '',
@@ -616,8 +616,8 @@ export function App() {
             <>
               <StoriesBar
                 stories={stories}
-                ownFlag={flagOf(user?.country)}
-                ownInitial={user?.full_name ? user.full_name[0] : 'U'}
+                ownAvatar={user?.avatar_url ?? user?.profile_picture}
+                ownName={user?.full_name}
                 seenIds={seenIds}
                 onSelectStory={selectStory}
                 onAddStory={() => openCreate('story')}
@@ -642,7 +642,6 @@ export function App() {
                 <PostCard
                   key={post.id}
                   post={post}
-                  onJoin={() => setActiveTab('projects')}
                   token={token}
                   postId={post.id}
                   highlighted={highlightedPostId === Number(post.id)}

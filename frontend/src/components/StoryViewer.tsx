@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { mediaUrl, StoryItem } from '../api';
-import { flagOf, useI18n } from '../i18n';
+import { useI18n } from '../i18n';
+import { UserAvatar } from './UserAvatar';
 
 interface StoryViewerProps {
   stories: StoryItem[];
@@ -72,9 +73,12 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, index, onClos
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-black border border-skyBlue/40 flex items-center justify-center text-xl">
-              {flagOf(story.country || story.user.country)}
-            </span>
+            <UserAvatar
+              name={story.user.full_name}
+              avatarUrl={story.user.avatar_url ?? story.user.profile_picture}
+              size="xs"
+              className="border border-skyBlue/40 text-sm"
+            />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-slate-100 truncate">{story.user.full_name}</p>
               <p className="text-[10px] text-slate-500">{story.user.country} • {t('storyOf')}</p>

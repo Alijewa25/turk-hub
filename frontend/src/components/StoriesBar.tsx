@@ -1,32 +1,35 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
-import { flagOf, useI18n } from '../i18n';
+import { useI18n } from '../i18n';
 import { StoryItem } from '../api';
+import { UserAvatar } from './UserAvatar';
 
 interface StoriesBarProps {
   stories: StoryItem[];
-  ownFlag?: string;
-  ownInitial?: string;
+  ownAvatar?: string | null;
+  ownName?: string | null;
   seenIds: Set<number>;
   onSelectStory: (story: StoryItem) => void;
   onAddStory: () => void;
 }
 
 interface RingStory {
-  flag: string;
   name: string;
+  avatarName?: string | null;
+  avatarUrl?: string | null;
   story?: StoryItem;
   isOwn: boolean;
   seen: boolean;
 }
 
-export const StoriesBar: React.FC<StoriesBarProps> = ({ stories, ownFlag, ownInitial, seenIds, onSelectStory, onAddStory }) => {
+export const StoriesBar: React.FC<StoriesBarProps> = ({ stories, ownAvatar, ownName, seenIds, onSelectStory, onAddStory }) => {
   const { t } = useI18n();
 
   const ringStories: RingStory[] = [
-    { flag: ownFlag || '🌍', name: t('myStory'), isOwn: true, seen: false },
+    { avatarUrl: ownAvatar, avatarName: ownName, name: t('myStory'), isOwn: true, seen: false },
     ...stories.map((s) => ({
-      flag: flagOf(s.country || s.user.country),
+      avatarUrl: s.user.avatar_url ?? s.user.profile_picture,
+      avatarName: s.user.full_name,
       name: s.user.full_name,
       story: s,
       isOwn: false,
@@ -49,16 +52,17 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({ stories, ownFlag, ownIni
                 : 'bg-gradient-to-tr from-skyBlue via-cyan-400 to-emerald-400 ring-2 ring-skyBlue/40 shadow-lg shadow-skyBlue/20'
             }`}
           >
-            <span className="relative w-14 h-14 bg-black rounded-full flex items-center justify-center text-2xl border-2 border-black">
-              {s.isOwn ? (
-                <>
-                  <span className="text-slate-400 font-bold text-sm">{ownInitial || 'U'}</span>
-                  <span className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-skyBlue text-black border-2 border-black flex items-center justify-center">
-                    <Plus className="w-3 h-3" strokeWidth={3} />
-                  </span>
-                </>
-              ) : (
-                s.flag
+            <span className="relative">
+              <UserAvatar
+                name={s.avatarName || s.name}
+                avatarUrl={s.avatarUrl}
+                size="story"
+                className="border-2 border-black text-lg"
+              />
+              {s.isOwn && (
+                <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full border-2 border-black bg-skyBlue text-black">
+                  <Plus className="h-3 w-3" strokeWidth={3} />
+                </span>
               )}
             </span>
           </span>

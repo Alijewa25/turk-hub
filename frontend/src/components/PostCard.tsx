@@ -34,7 +34,7 @@ export interface PostData {
   avatarUrl?: string | null;
   author: string;
   country: string;
-  role: string;
+  role?: string | null;
   time: string;
   createdAt?: string | null;
   body: string;
@@ -100,7 +100,6 @@ function resetCommentTranslations(comments: PostComment[], targetLang: string): 
 
 interface PostCardProps {
   post: PostData;
-  onJoin?: () => void;
   token?: string | null;
   postId?: string | number;
   user?: any;
@@ -110,7 +109,7 @@ interface PostCardProps {
   onViewProfile?: (userId: number) => void;
 }
 
-export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, postId, user, highlighted = false, onSavedChange, onDeleted, onViewProfile }) => {
+export const PostCard: React.FC<PostCardProps> = ({ post, token = null, postId, user, highlighted = false, onSavedChange, onDeleted, onViewProfile }) => {
   const { t, lang } = useI18n();
   const [liked, setLiked] = useState(post.is_liked ?? post.liked_by_me ?? false);
   const [saved, setSaved] = useState(post.is_saved ?? false);
@@ -215,6 +214,11 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
   const sourceLang = normalizeLangCode(post.sourceLang);
   const targetLang = LANG_TARGET[lang];
   const canTranslate = Boolean(post.body?.trim()) && !postSameLanguage && sourceLang !== targetLang;
+  const postMetadata = [
+    localizedCountryName(post.country, lang),
+    localizedRole(post.role, lang, ''),
+    hybridTimestamp(post.createdAt) || post.time,
+  ].filter(Boolean).join(' · ');
 
   const handleTranslatePost = async () => {
     if (!post.body || !canTranslate) return;
@@ -324,9 +328,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
             </h3>
             <AccountBadge accountType={post.accountType} isVerified={post.isVerified} isAdmin={post.isAdmin} compact />
           </div>
-          <p className="text-[10px] text-slate-500" title={exactDateTime(post.createdAt)}>
-            {localizedCountryName(post.country, lang)} • {localizedRole(post.role, lang, t('studentRole'))} • {hybridTimestamp(post.createdAt) || post.time}
-          </p>
+          {postMetadata && <p className="text-[10px] text-slate-500" title={exactDateTime(post.createdAt)}>{postMetadata}</p>}
         </div>
         <button
           onClick={async () => {
@@ -477,14 +479,6 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
         <button className="flex items-center gap-1.5 text-xs hover:text-skyBlue transition-colors" aria-label={t('sharePost')}>
           <Share2 className="w-5 h-5" />
         </button>
-        {onJoin && (
-          <button
-            onClick={onJoin}
-            className="ml-auto px-3 py-1 bg-skyBlue hover:bg-skyBlue-hover text-black font-bold text-xs rounded-lg transition-colors duration-200 active:scale-95"
-          >
-            {t('joinTeam')}
-          </button>
-        )}
       </div>
 
       {showComments && (

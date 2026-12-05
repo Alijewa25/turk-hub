@@ -6,7 +6,7 @@ interface UserAvatarProps {
   avatarUrl?: string | null;
   src?: string | null;
   country?: string | null;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'story';
   className?: string;
   alt?: string;
 }
@@ -27,7 +27,12 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 }) => {
   const resolvedSrc = resolveMediaUrl(avatarUrl ?? src);
   const [imgError, setImgError] = useState(false);
-  const sizeClass = size === 'sm' ? 'w-8 h-8' : size === 'lg' ? 'w-20 h-20' : 'w-12 h-12';
+  const sizeClass =
+    size === 'xs' ? 'w-10 h-10' :
+    size === 'sm' ? 'w-8 h-8' :
+    size === 'lg' ? 'w-20 h-20' :
+    size === 'story' ? 'w-14 h-14' :
+    'w-12 h-12';
 
   useEffect(() => {
     setImgError(false);
