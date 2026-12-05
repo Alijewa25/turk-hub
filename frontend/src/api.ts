@@ -1,5 +1,6 @@
 import axios, { type AxiosError } from 'axios';
 import { normalizeLangCode } from './i18n';
+import { resolveDateLocale } from './dateTime';
 
 export const AUTH_EXPIRED_EVENT = 'turkhub:auth-expired';
 
@@ -906,19 +907,7 @@ export function timeAgo(iso?: string | null, language?: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  const activeLanguage =
-    language ||
-    (typeof localStorage !== 'undefined' ? localStorage.getItem('th_lang')?.toLowerCase() : null) ||
-    'az';
-  const locales: Record<string, string> = {
-    az: 'az-AZ',
-    tr: 'tr-TR',
-    kk: 'kk-KZ',
-    ky: 'ky-KG',
-    uz: 'uz-UZ',
-    tk: 'tk-TM',
-  };
-  const relativeTime = new Intl.RelativeTimeFormat(locales[normalizeLangCode(activeLanguage)] || 'az-AZ', {
+  const relativeTime = new Intl.RelativeTimeFormat(resolveDateLocale(normalizeLangCode(language)), {
     numeric: 'auto',
     style: 'short',
   });

@@ -108,9 +108,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 mt-2 w-80 max-w-[92vw] overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950/95 shadow-2xl backdrop-blur-xl z-50">
-              <div className="flex items-center justify-between border-b border-neutral-800/80 px-4 py-3">
-                <div className="flex items-center gap-2">
+            <div className="absolute right-0 z-50 mt-2 flex max-h-[75vh] w-80 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950 shadow-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-neutral-800/80 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2">
                   <Bell className="h-4 w-4 text-skyBlue" />
                   <span className="text-xs font-bold text-slate-100">{t('navNotifications')}</span>
                   {unreadCount > 0 && (
@@ -124,7 +124,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     onClick={() => {
                       onMarkAllAsRead();
                     }}
-                    className="flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-skyBlue transition-colors"
+                    className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-400 transition-colors hover:text-skyBlue"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     <span>{t('markAllAsRead')}</span>
@@ -132,7 +132,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 )}
               </div>
 
-              <div className="max-h-80 overflow-y-auto divide-y divide-neutral-900">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain divide-y divide-neutral-900">
                 {previewNotifications.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500">
                     <p>{t('noNotifications')}</p>
@@ -156,7 +156,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           {renderIcon(n.type)}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className={`text-xs leading-snug ${isUnread ? 'font-semibold text-slate-100' : 'text-slate-300'}`}>
+                          <p className={`break-words text-xs leading-snug ${isUnread ? 'font-semibold text-slate-100' : 'text-slate-300'}`}>
                             {textContent}
                           </p>
                           <span className="mt-1 block text-[10px] text-slate-500">
