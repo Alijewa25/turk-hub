@@ -22,6 +22,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [followPendingIds, setFollowPendingIds] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     setLoading(true);
@@ -32,20 +33,23 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   }, [query, token]);
 
   const handleFollowToggle = async (user: any) => {
+    if (followPendingIds.has(user.id)) return;
+    setFollowPendingIds((prev) => new Set(prev).add(user.id));
     try {
-      if (user.is_following) {
-        await unfollowUser(token, user.id);
-        setUsers((prev) =>
-          prev.map((u) => (u.id === user.id ? { ...u, is_following: false, followers_count: Math.max(0, u.followers_count - 1) } : u))
-        );
-      } else {
-        await followUser(token, user.id);
-        setUsers((prev) =>
-          prev.map((u) => (u.id === user.id ? { ...u, is_following: true, followers_count: u.followers_count + 1 } : u))
-        );
-      }
+      const result = user.is_following
+        ? await unfollowUser(token, user.id)
+        : await followUser(token, user.id);
+      setUsers((prev) => prev.map((item) => item.id === user.id
+        ? { ...item, is_following: result.following, followers_count: result.followers }
+        : item));
     } catch (err) {
       console.error(err);
+    } finally {
+      setFollowPendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(user.id);
+        return next;
+      });
     }
   };
 
@@ -121,11 +125,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   </button>
                   <button
                     onClick={() => handleFollowToggle(u)}
+                    disabled={followPendingIds.has(u.id)}
                     className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       u.is_following
                         ? 'bg-neutral-800 text-slate-300 border border-neutral-700'
                         : 'bg-skyBlue hover:bg-skyBlue-hover text-black'
-                    }`}
+                    } disabled:opacity-50`}
                   >
                     {u.is_following ? (
                       <>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Edit3, MessageCircle, Rocket, UserPlus, UserCheck, X } from 'lucide-react';
+import { ArrowLeft, Edit3, Loader2, MessageCircle, Rocket, UserPlus, UserCheck, X } from 'lucide-react';
 import { flagOf, localizedCountryName, localizedRole, useI18n } from '../i18n';
 import { API_URL, fetchFollowers, fetchFollowing, fetchProjects, fetchSavedPosts, fetchUserPosts, fetchUserStats, followUser, ProjectItem, unfollowUser, uploadAvatar } from '../api';
 import { PostCard } from './PostCard';
@@ -10,7 +10,6 @@ interface ProfileViewProps {
   user: any;
   posts: any[];
   projects: any[];
-  stats?: any;
   token?: string | null;
   onLogout: () => void;
   viewUserId?: number | null;
@@ -36,8 +35,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const { t, lang } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
   const [profileUser, setProfileUser] = useState<any>(user);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileLoadError, setProfileLoadError] = useState(false);
+  const [profileErrorUserId, setProfileErrorUserId] = useState<number | null>(null);
   const [userPosts, setUserPosts] = useState<any[]>(posts);
   const [stats, setStats] = useState({ followers: 0, following: 0 });
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsLoadError, setStatsLoadError] = useState(false);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsLoadError, setPostsLoadError] = useState(false);
   const [editName, setEditName] = useState(user?.full_name || '');
   const [editUsername, setEditUsername] = useState(user?.username || '');
   const [editBio, setEditBio] = useState(user?.bio || '');
@@ -53,8 +59,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [isFollowing, setIsFollowing] = useState(false);
   const [activeProfileTab, setActiveProfileTab] = useState<'posts' | 'projects' | 'saved'>('posts');
   const [savedPosts, setSavedPosts] = useState<any[]>([]);
+  const [savedPostsLoading, setSavedPostsLoading] = useState(false);
   const [userProjects, setUserProjects] = useState<ProjectItem[]>([]);
-  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsLoadError, setProjectsLoadError] = useState(false);
 
   const targetUserId = viewUserId ? Number(viewUserId) : null;
   const isOwnProfile = !targetUserId || Boolean(user && targetUserId === Number(user.id));
@@ -65,6 +73,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!targetId) return;
     setShowFollowList(kind);
     setFollowLoading(true);
+    setFollowList([]);
     try {
       setFollowList(kind === 'followers'
         ? await fetchFollowers(targetId, currentToken)
@@ -76,7 +85,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   useEffect(() => {
     if (activeProfileTab !== 'saved' || !isOwnProfile) return;
-    fetchSavedPosts(currentToken).then(setSavedPosts).catch(() => setSavedPosts([]));
+    let active = true;
+    setSavedPostsLoading(true);
+    fetchSavedPosts(currentToken)
+      .then((data) => {
+        if (active) setSavedPosts(data);
+      })
+      .catch(() => {
+        if (active) setSavedPosts([]);
+      })
+      .finally(() => {
+        if (active) setSavedPostsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [activeProfileTab, currentToken, isOwnProfile]);
 
   const toggleListFollow = async (item: any) => {
@@ -107,14 +130,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     let cancelled = false;
     const targetId = targetUserId || user?.id;
 
+    setProfileLoadError(false);
+    setProfileErrorUserId(null);
+    setPostsLoadError(false);
+    setProjectsLoadError(false);
+    setPostsLoading(Boolean(targetId));
+    setProjectsLoading(Boolean(targetId));
+    setStatsLoading(Boolean(targetId));
+    setStatsLoadError(false);
+
     if (targetId) {
-      setProjectsLoading(true);
       fetchUserPosts(targetId, currentToken || null)
         .then((data) => {
-          if (!cancelled) setUserPosts(data);
+          if (!cancelled) {
+            setUserPosts(data);
+            setPostsLoading(false);
+          }
         })
         .catch(() => {
-          if (!cancelled) setUserPosts([]);
+          if (!cancelled) {
+            setUserPosts([]);
+            setPostsLoadError(true);
+            setPostsLoading(false);
+          }
         });
       fetchProjects(currentToken || null)
         .then((allProjects) => {
@@ -133,7 +171,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           setUserProjects(matching);
         })
         .catch(() => {
-          if (!cancelled) setUserProjects([]);
+          if (!cancelled) {
+            setUserProjects([]);
+            setProjectsLoadError(true);
+          }
         })
         .finally(() => {
           if (!cancelled) setProjectsLoading(false);
@@ -141,10 +182,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
 
     if (!isOwnProfile && targetUserId) {
+      setProfileLoading(true);
       setProfileUser(null);
       setAvatarUrl('');
       setUserPosts([]);
-      setStats({ followers: 0, following: 0 });
       setEditName('');
       setEditUsername('');
       setEditBio('');
@@ -154,17 +195,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           setProfileUser(data);
           setIsFollowing(Boolean(data.is_following));
           setStats({
-            followers: data.followers_count || 0,
-            following: data.following_count || 0,
+            followers: data.followers_count ?? 0,
+            following: data.following_count ?? 0,
           });
+          setStatsLoading(false);
           setAvatarUrl(data.avatar_url ?? data.profile_picture ?? '');
+          setProfileLoading(false);
         })
         .catch(() => {
-          if (!cancelled) setProfileUser(null);
+          if (!cancelled) {
+            setProfileUser(null);
+            setProfileLoadError(true);
+            setProfileErrorUserId(targetUserId);
+            setStatsLoadError(true);
+            setStatsLoading(false);
+            setProfileLoading(false);
+          }
         });
 
     } else {
       setProfileUser(user);
+      setProfileLoading(false);
       setIsFollowing(false);
       setUserPosts(posts.length ? posts : []);
       setAvatarUrl(user?.avatar_url || user?.profile_picture || '');
@@ -179,11 +230,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           .then((data) => {
             if (cancelled) return;
             setStats({
-              followers: data.followers_count || 0,
-              following: data.following_count || 0,
+              followers: data.followers_count ?? 0,
+              following: data.following_count ?? 0,
             });
+            setStatsLoading(false);
           })
-          .catch(() => undefined);
+          .catch(() => {
+            if (cancelled) return;
+            setStatsLoadError(true);
+            setStatsLoading(false);
+          });
+      } else {
+        setStatsLoading(false);
       }
     }
 
@@ -222,6 +280,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       : await followUser(currentToken, profileUser.id);
     setIsFollowing(Boolean(result.following));
     setStats((prev) => ({ ...prev, followers: result.followers }));
+    setStatsLoadError(false);
   };
 
   const saveProfile = async () => {
@@ -267,6 +326,41 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     localizedRole(profileUser?.university, lang, ''),
   ].filter(Boolean).join(' · ');
   const profileItems = activeProfileTab === 'saved' ? savedPosts : userPosts;
+  const expectedProfileId = targetUserId || Number(user?.id);
+  const profileIdentityMatches = Boolean(profileUser?.id && Number(profileUser.id) === expectedProfileId);
+  const profileIsLoading = profileLoading || !profileUser || !profileIdentityMatches;
+  const loadingCount = <span className="inline-block h-3 w-6 animate-pulse rounded bg-neutral-700 align-middle" aria-label={t('loading')} />;
+
+  if (profileLoadError && !profileLoading && profileErrorUserId === expectedProfileId) {
+    return (
+      <section className="rounded-2xl border border-red-500/30 bg-red-500/5 p-6 text-center text-sm text-red-400" role="alert">
+        {t('sectionLoadError').replace('{section}', t('navProfile'))}
+      </section>
+    );
+  }
+
+  if (profileIsLoading) {
+    return (
+      <section className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-6" role="status" aria-live="polite">
+        <div className="flex items-center justify-center gap-2 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin text-skyBlue" />
+          {t('loading')}
+        </div>
+        <div className="mt-5 flex animate-pulse items-center gap-4">
+          <span className="h-20 w-20 rounded-full bg-neutral-800" />
+          <div className="flex-1 space-y-3">
+            <span className="block h-4 w-2/5 rounded bg-neutral-800" />
+            <span className="block h-3 w-1/4 rounded bg-neutral-800" />
+          </div>
+        </div>
+        <div className="mt-6 flex gap-5">
+          <span className="h-4 w-16 animate-pulse rounded bg-neutral-800" />
+          <span className="h-4 w-20 animate-pulse rounded bg-neutral-800" />
+          <span className="h-4 w-20 animate-pulse rounded bg-neutral-800" />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="w-full max-w-3xl mx-auto space-y-4 pb-12">
@@ -349,10 +443,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-5 mt-6 pt-4 border-t border-neutral-800 text-xs text-slate-400">
-          <div><span className="font-bold text-slate-100">{profileUser?.posts_count ?? userPosts.length}</span> {t('postsLabel')}</div>
-          <div><span className="font-bold text-slate-100">{userProjects.length}</span> {t('projectsLabel')}</div>
-          <button onClick={() => void openFollowList('followers')} className="hover:text-skyBlue"><span className="font-bold text-slate-100">{stats.followers}</span> {t('followersLabel')}</button>
-          <button onClick={() => void openFollowList('following')} className="hover:text-skyBlue"><span className="font-bold text-slate-100">{stats.following}</span> {t('followingLabel')}</button>
+          <div><span className="font-bold text-slate-100">{profileUser?.posts_count ?? (postsLoading ? loadingCount : postsLoadError ? '—' : userPosts.length)}</span> {t('postsLabel')}</div>
+          <div><span className="font-bold text-slate-100">{projectsLoading ? loadingCount : projectsLoadError ? '—' : userProjects.length}</span> {t('projectsLabel')}</div>
+          <button onClick={() => void openFollowList('followers')} className="hover:text-skyBlue"><span className="font-bold text-slate-100">{statsLoading ? loadingCount : statsLoadError ? '—' : stats.followers}</span> {t('followersLabel')}</button>
+          <button onClick={() => void openFollowList('following')} className="hover:text-skyBlue"><span className="font-bold text-slate-100">{statsLoading ? loadingCount : statsLoadError ? '—' : stats.following}</span> {t('followingLabel')}</button>
         </div>
       </div>
 
@@ -365,7 +459,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="flex flex-col gap-4 w-full">
         {activeProfileTab === 'projects' ? (
           projectsLoading ? (
-            <p className="text-xs text-slate-500 text-center py-8">{t('loadingProjects')}</p>
+            <p className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500" role="status">
+              <Loader2 className="h-4 w-4 animate-spin text-skyBlue" /> {t('loadingProjects')}
+            </p>
+          ) : projectsLoadError ? (
+            <p className="py-8 text-center text-xs text-red-400" role="alert">
+              {t('sectionLoadError').replace('{section}', t('projectsLabel'))}
+            </p>
           ) : userProjects.length ? (
             userProjects.map((project) => {
               const targets = (project.target_countries || '').split(',').map((country) => country.trim()).filter(Boolean);
@@ -406,6 +506,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               );
             })
           ) : <p className="text-xs text-slate-500 text-center py-8">{t('noProjects')}</p>
+        ) : (activeProfileTab === 'saved' ? savedPostsLoading : postsLoading) ? (
+          <p className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500" role="status">
+            <Loader2 className="h-4 w-4 animate-spin text-skyBlue" /> {t('loading')}
+          </p>
+        ) : activeProfileTab === 'posts' && postsLoadError ? (
+          <p className="py-8 text-center text-xs text-red-400" role="alert">
+            {t('sectionLoadError').replace('{section}', t('postsLabel'))}
+          </p>
         ) : profileItems.length ? profileItems.map((item: any) => (
           <PostCard
             key={item.id}

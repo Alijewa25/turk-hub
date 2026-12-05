@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Crown, FileText, Newspaper, Search, Users } from 'lucide-react';
+import { Building2, Crown, FileText, Loader2, Newspaper, RefreshCw, Search, Users } from 'lucide-react';
 import {
   AdminPost,
   AdminStats,
@@ -29,6 +29,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ token, u
   const { t } = useI18n();
   const [tab, setTab] = useState<'news' | 'users' | 'posts'>('news');
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState(false);
   const [newsFilter, setNewsFilter] = useState<'pending' | 'all'>('pending');
   const [news, setNews] = useState<NewsItem[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -36,10 +38,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ token, u
   const [search, setSearch] = useState('');
   const [accountType, setAccountType] = useState('');
 
-  const refreshStats = () => fetchAdminStats(token).then((value) => {
-    setStats(value);
-    onPendingCountChange?.(value.pending_news);
-  }).catch(() => undefined);
+  const refreshStats = async () => {
+    setStatsLoading(true);
+    setStatsError(false);
+    try {
+      const value = await fetchAdminStats(token);
+      setStats(value);
+      onPendingCountChange?.(value.pending_news);
+    } catch {
+      setStatsError(true);
+    } finally {
+      setStatsLoading(false);
+    }
+  };
 
   const refreshNews = (filter = newsFilter) => fetchAdminNews(token, filter).then(setNews).catch(() => setNews([]));
 
@@ -73,19 +84,32 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ token, u
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: t('adminStatsUsers'), value: stats?.total_users ?? 0, icon: Users },
-          { label: t('adminStatsOrganizations'), value: stats?.organization_users ?? 0, icon: Building2, detail: `${stats?.verified_organizations ?? 0} ${t('adminVerified')}` },
-          { label: t('adminStatsPosts'), value: stats?.total_posts ?? 0, icon: FileText },
-          { label: t('adminPendingNews'), value: stats?.pending_news ?? 0, icon: Newspaper },
+          { label: t('adminStatsUsers'), value: stats?.total_users, icon: Users },
+          { label: t('adminStatsOrganizations'), value: stats?.organization_users, icon: Building2, detail: stats ? `${stats.verified_organizations} ${t('adminVerified')}` : undefined },
+          { label: t('adminStatsPosts'), value: stats?.total_posts, icon: FileText },
+          { label: t('adminPendingNews'), value: stats?.pending_news, icon: Newspaper },
         ].map((card) => (
           <div key={card.label} className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4">
             <card.icon className="mb-3 h-4 w-4 text-skyBlue" />
-            <p className="text-xl font-bold text-slate-100">{card.value}</p>
+            <p className="text-xl font-bold text-slate-100">
+              {statsLoading
+                ? <Loader2 className="h-5 w-5 animate-spin text-skyBlue" aria-label={t('loading')} />
+                : statsError ? '—' : card.value ?? '—'}
+            </p>
             <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">{card.label}</p>
             {card.detail && <p className="mt-1 text-[10px] text-emerald-400">{card.detail}</p>}
           </div>
         ))}
       </div>
+      {statsError && (
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400" role="alert">
+          <span>{t('sectionLoadError').replace('{section}', t('navAdmin'))}</span>
+          <button type="button" onClick={() => void refreshStats()} className="inline-flex shrink-0 items-center gap-1 font-semibold hover:underline">
+            <RefreshCw className="h-3.5 w-3.5" />
+            {t('retry')}
+          </button>
+        </div>
+      )}
 
       <div className="mb-4 flex gap-2 overflow-x-auto">
         {(['news', 'users', 'posts'] as const).map((item) => (

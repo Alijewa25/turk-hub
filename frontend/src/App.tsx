@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { AuthView } from './components/AuthView';
 import { CountrySelection } from './components/CountrySelection';
@@ -35,7 +35,6 @@ import {
   fetchProjects,
   fetchStories,
   fetchSuggestions,
-  fetchUserStats,
   followUser,
   FollowUser,
   joinProject,
@@ -136,6 +135,7 @@ export function App() {
     const stored = sessionStorage.getItem('th_profile_user_id');
     return stored ? Number(stored) : null;
   });
+  const [projectViewId, setProjectViewId] = useState<number | null>(null);
   const [messagesTarget, setMessagesTarget] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<PostData[]>(() => loadStored<PostData[]>('th_user_posts', []));
   const [feedPosts, setFeedPosts] = useState<PostData[]>([]);
@@ -163,8 +163,6 @@ export function App() {
   const [joinedProjectIds, setJoinedProjectIds] = useState<Set<number>>(() =>
     loadNumberSet('th_joined_projects')
   );
-  const [stats, setStats] = useState({ followers: 0, following: 0 });
-
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const notificationsFetchInFlight = useRef(false);
@@ -186,7 +184,6 @@ export function App() {
     setUserPosts([]);
     setFeedPosts([]);
     setJoinedProjectIds(new Set());
-    setStats({ followers: 0, following: 0 });
     setNotifications([]);
     setUnreadCount(0);
     setIncomingDirectMessage(null);
@@ -300,13 +297,6 @@ export function App() {
   }, [token]);
 
   useEffect(() => {
-    if (!token || !user?.id) return;
-    fetchUserStats(token, user.id)
-      .then((data) => setStats({ followers: data.followers_count, following: data.following_count }))
-      .catch(() => undefined);
-  }, [token, user?.id]);
-
-  useEffect(() => {
     if (!token) return;
     void refreshFeed(token);
 
@@ -403,6 +393,9 @@ export function App() {
   const handleTabChange = (tab: string) => {
     if (tab === 'profile') {
       setProfileViewUserId(null);
+    }
+    if (tab !== 'projects') {
+      setProjectViewId(null);
     }
     setActiveTab(tab);
     sessionStorage.setItem('th_active_tab', tab);
@@ -516,20 +509,20 @@ export function App() {
     setFollowPendingIds((prev) => new Set(prev).add(id));
     const wasFollowing = followingIds.has(id);
     try {
-      if (wasFollowing) {
-        await unfollowUser(token, id);
-        setFollowingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-      } else {
-        await followUser(token, id);
-        setFollowingIds((prev) => new Set(prev).add(id));
-      }
-      setStats((prev) => ({ ...prev, following: Math.max(0, prev.following + (wasFollowing ? -1 : 1)) }));
+      const result = wasFollowing
+        ? await unfollowUser(token, id)
+        : await followUser(token, id);
+      setFollowingIds((prev) => {
+        const next = new Set(prev);
+        if (result.following) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+      setSuggestions((prev) => prev.map((suggestion) => suggestion.id === id
+        ? { ...suggestion, is_following: result.following, followers_count: result.followers }
+        : suggestion));
     } catch {
-      // leave followingIds / stats unchanged on failure
+      // Keep the current follow state when the request fails.
     } finally {
       setFollowPendingIds((prev) => {
         const next = new Set(prev);
@@ -607,10 +600,10 @@ export function App() {
   const serverIds = new Set(feedPosts.map((p) => p.id));
   const localOnly = userPosts.filter((p) => !serverIds.has(p.id));
   const displayFeed = [...localOnly, ...feedPosts];
-  const ownPosts = [
+  const ownPosts = useMemo(() => [
     ...userPosts,
     ...feedPosts.filter((p) => p.authorId === user?.id && !userPosts.some((u) => u.id === p.id)),
-  ];
+  ], [userPosts, feedPosts, user?.id]);
   const handleSavedChange = (postId: string | number, isSaved: boolean) => {
     const update = (post: PostData) => (String(post.id) === String(postId) ? { ...post, is_saved: isSaved } : post);
     setFeedPosts((prev) => prev.map(update));
@@ -782,6 +775,8 @@ export function App() {
               <ProjectHub
                 projects={projects}
                 joinedIds={joinedProjectIds}
+                selectedProjectId={projectViewId}
+                onSelectedProjectChange={setProjectViewId}
                 loading={projectsLoading}
                 error={projectsError}
                 onRetry={() => void loadProjects()}
@@ -833,9 +828,11 @@ export function App() {
                 user={user}
                 posts={ownPosts}
                 projects={projects}
-                stats={stats}
                 onLogout={handleLogout}
                 onNavigate={(tab, payload) => {
+                  if (typeof payload?.projectId === 'number') {
+                    setProjectViewId(payload.projectId);
+                  }
                   if (payload?.viewUserId || payload?.id) {
                     setProfileViewUserId(payload.viewUserId || payload.id);
                   }

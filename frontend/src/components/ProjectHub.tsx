@@ -8,6 +8,8 @@ interface ProjectHubProps {
   joinedIds: Set<number>;
   loading: boolean;
   error: string;
+  selectedProjectId?: number | null;
+  onSelectedProjectChange?: (projectId: number | null) => void;
   onRetry: () => void;
   onJoin: (id: number) => void;
   onCreate: (draft: ProjectDraft) => Promise<void>;
@@ -33,6 +35,8 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   joinedIds,
   loading,
   error,
+  selectedProjectId = null,
+  onSelectedProjectChange,
   onRetry,
   onJoin,
   onCreate,
@@ -47,6 +51,22 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState('');
   const [selected, setSelected] = useState<ProjectItem | null>(null);
+
+  useEffect(() => {
+    if (selectedProjectId === null) {
+      setSelected(null);
+      return;
+    }
+    if (loading) return;
+    const project = projects.find((item) => item.id === selectedProjectId);
+    setSelected(project ?? null);
+    if (!project) onSelectedProjectChange?.(null);
+  }, [selectedProjectId, loading, projects, onSelectedProjectChange]);
+
+  const closeSelectedProject = () => {
+    setSelected(null);
+    onSelectedProjectChange?.(null);
+  };
 
   const closeModal = () => {
     if (creating) return;
@@ -231,7 +251,10 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             return (
               <div
                 key={project.id}
-                onClick={() => setSelected(project)}
+                onClick={() => {
+                  setSelected(project);
+                  onSelectedProjectChange?.(project.id);
+                }}
                 className="cursor-pointer rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4 hover:border-skyBlue/40 transition-colors duration-200"
               >
                 <div className="flex items-center gap-3">
@@ -375,7 +398,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
       {selected && (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-          onClick={() => setSelected(null)}
+          onClick={closeSelectedProject}
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -386,7 +409,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 <Rocket className="w-5 h-5 text-skyBlue" />
                 <h2 className="text-sm font-bold text-slate-100">{selected.title}</h2>
               </div>
-              <button onClick={() => setSelected(null)} className="text-slate-500 hover:text-slate-200">
+              <button onClick={closeSelectedProject} className="text-slate-500 hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -426,7 +449,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 <button
                   onClick={() => {
                     onContactFounder(selected.owner_id!);
-                    setSelected(null);
+                    closeSelectedProject();
                   }}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-skyBlue hover:bg-skyBlue-hover text-black text-xs font-bold"
                 >
