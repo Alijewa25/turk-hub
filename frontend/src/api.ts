@@ -4,7 +4,6 @@ import { resolveDateLocale } from './dateTime';
 
 export const AUTH_EXPIRED_EVENT = 'turkhub:auth-expired';
 
-const PRODUCTION_API_URL = 'https://turk-hub.onrender.com';
 const LOCAL_API_URL = 'http://localhost:8000';
 const LOCALHOST_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i;
 
@@ -19,12 +18,11 @@ function resolveApiUrl(): string {
     typeof window !== 'undefined' &&
     /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
 
-  // Never let a localhost API URL leak into a deployed build.
   if (configured && !(LOCALHOST_PATTERN.test(configured) && !pageIsLocal)) {
     return configured.replace(/\/$/, '');
   }
 
-  return import.meta.env.PROD ? PRODUCTION_API_URL : LOCAL_API_URL;
+  return import.meta.env.PROD ? '' : LOCAL_API_URL;
 }
 
 export const API_URL = resolveApiUrl();

@@ -16,7 +16,7 @@ from auth_utils import create_access_token, get_current_user, hash_password, ver
 from database import get_db
 from db_utils import safe_first_query, safe_list_query
 from auth_rate_limit import LOGIN_RATE_LIMITER
-from media_utils import upload_to_cloudinary
+from media_utils import InvalidImageContent, upload_to_cloudinary, verify_image_content
 from notification_service import create_notification
 
 logger = logging.getLogger("turk_hub")
@@ -440,9 +440,10 @@ async def upload_avatar(
     if len(content) > max_bytes:
         raise HTTPException(status_code=400, detail="Şəkil ölçüsü 5MB-dan böyük ola bilməz")
 
-    media_type = file.content_type if file.content_type in {
-        "image/jpeg", "image/png", "image/gif", "image/webp"
-    } else "image/jpeg"
+    try:
+        media_type = verify_image_content(content, ext)
+    except InvalidImageContent as exc:
+        raise HTTPException(status_code=400, detail="Fayl etibarlı şəkil deyil") from exc
 
     # Cloudinary persistent storage first (if configured)
     c_url = upload_to_cloudinary(content, file.filename or f"avatar_{current_user.id}.jpg", folder="turk_hub/avatars")
@@ -452,7 +453,7 @@ async def upload_avatar(
         db.refresh(current_user)
         return {"status": "ok", "avatar_url": c_url, "url": c_url}
 
-    # Fallback to local optimized base64 data URI (never lost across Render restarts)
+    # Keep the optimized image in the database when persistent object storage is unavailable.
     try:
         from PIL import Image
 
@@ -464,9 +465,7 @@ async def upload_avatar(
             image.save(output, format="JPEG", quality=85, optimize=True)
             content = output.getvalue()
             media_type = "image/jpeg"
-    except ImportError:
-        logger.info("Pillow is unavailable; storing the uploaded avatar bytes unchanged")
-    except Exception as exc:
+    except (OSError, ValueError) as exc:
         raise HTTPException(status_code=400, detail="Şəkil emal edilə bilmədi") from exc
 
     avatar_url = f"data:{media_type};base64,{base64.b64encode(content).decode('ascii')}"

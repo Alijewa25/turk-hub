@@ -11,7 +11,7 @@ class User(Base):
     username = Column(String, unique=True, index=True, nullable=True)
     email = Column(String, unique=True, index=True, nullable=False)
     password_hash = Column(String, nullable=False)
-    country = Column(String, nullable=True)          # Azerbaijan, Türkiye, Kazakhstan, etc.
+    country = Column(String, nullable=True)          # ISO 3166-1 alpha-2 code for Turkic countries
     university = Column(String, nullable=True)       # Baku Engineering University, etc.
     bio = Column(Text, nullable=True)
     profile_picture = Column(String, nullable=True)

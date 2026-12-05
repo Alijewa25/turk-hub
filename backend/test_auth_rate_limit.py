@@ -4,7 +4,9 @@ from fastapi import HTTPException
 
 from auth_rate_limit import LoginRateLimiter
 from routers.posts import router as posts_router
-from schemas import PublicUserInfo
+from pydantic import ValidationError
+
+from schemas import PublicUserInfo, UserCreate
 
 
 class LoginRateLimiterTests(unittest.TestCase):
@@ -32,6 +34,7 @@ class LoginRateLimiterTests(unittest.TestCase):
         public_user = PublicUserInfo.model_validate({
             "id": 7,
             "full_name": "Example User",
+            "country": "Azerbaijan",
             "email": "private@example.test",
             "is_admin": True,
             "password_hash": "not-returned",
@@ -40,6 +43,30 @@ class LoginRateLimiterTests(unittest.TestCase):
         self.assertNotIn("email", public_user.model_dump())
         self.assertNotIn("is_admin", public_user.model_dump())
         self.assertNotIn("password_hash", public_user.model_dump())
+        self.assertEqual(public_user.country, "AZ")
+
+    def test_registration_requires_eight_character_password_and_normalizes_country(self):
+        with self.assertRaises(ValidationError):
+            UserCreate(
+                full_name="Example User",
+                email="user@example.test",
+                password="1234567",
+            )
+        with self.assertRaises(ValidationError):
+            UserCreate(
+                full_name="Example User",
+                email="user@example.test",
+                password="12345678",
+                country=123,
+            )
+
+        user = UserCreate(
+            full_name="Example User",
+            email="user@example.test",
+            password="12345678",
+            country="Türkiye",
+        )
+        self.assertEqual(user.country, "TR")
 
     def test_my_posts_routes_precede_user_id_routes(self):
         paths = [route.path for route in posts_router.routes]

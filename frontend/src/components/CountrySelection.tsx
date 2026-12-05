@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { ArrowRight, Check, Loader2, MapPin, Sparkles } from 'lucide-react';
-import { countryToLang, UNION_COUNTRIES, useI18n } from '../i18n';
+import { countryToLang, localizedCountryName, UNION_COUNTRIES, useI18n } from '../i18n';
 import { API_URL } from '../api';
 
 interface CountrySelectionProps {
@@ -9,7 +9,7 @@ interface CountrySelectionProps {
 }
 
 export const CountrySelection: React.FC<CountrySelectionProps> = ({ onContinue }) => {
-  const { setLang, t } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const [selected, setSelected] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -51,7 +51,8 @@ export const CountrySelection: React.FC<CountrySelectionProps> = ({ onContinue }
         setSaved(true);
         setTimeout(() => onContinue(updatedUser), 350);
       } catch (e: any) {
-        setError(e?.response?.data?.detail || t('countryUpdateError'));
+        const detail = e?.response?.data?.detail;
+        setError(typeof detail === 'string' ? detail : t('countryUpdateError'));
       }
     } finally {
       setSaving(false);
@@ -108,7 +109,7 @@ export const CountrySelection: React.FC<CountrySelectionProps> = ({ onContinue }
                 )}
                 <span className="text-3xl transition-transform duration-200 group-hover:scale-110">{c.flag}</span>
                 <span className={`text-xs font-semibold ${isActive ? 'text-skyBlue' : 'text-slate-300'}`}>
-                  {c.name}
+                  {localizedCountryName(c.id, lang)}
                 </span>
               </button>
             );
@@ -123,7 +124,7 @@ export const CountrySelection: React.FC<CountrySelectionProps> = ({ onContinue }
             {t('onboardingHint')}
             <span className="block text-skyBlue font-medium mt-0.5">
               {selected
-                ? UNION_COUNTRIES.find((c) => c.id === selected)?.name
+                ? localizedCountryName(selected, lang)
                 : t('onboardingTitle')}
             </span>
           </p>

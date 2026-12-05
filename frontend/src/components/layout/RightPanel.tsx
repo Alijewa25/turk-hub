@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { ArrowRight, Rocket, Sparkles, TrendingUp, X } from 'lucide-react';
 import { fetchNews, FollowUser, NewsItem, ProjectItem, SUPPORT_EMAIL } from '../../api';
-import { type LangCode, useI18n } from '../../i18n';
+import { localizedCountryName, type LangCode, useI18n } from '../../i18n';
 import { UserAvatar } from '../UserAvatar';
 import { AccountBadge } from '../AccountBadge';
 
@@ -126,6 +126,15 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   const { lang, t } = useI18n();
   const [activeInfo, setActiveInfo] = React.useState<FooterLinkKey | null>(null);
   const [latestNews, setLatestNews] = React.useState<NewsItem[]>([]);
+  const newsCategoryKeys: Record<string, string> = {
+    General: 'categoryGeneral',
+    Forum: 'categoryForum',
+    Scholarship: 'categoryScholarship',
+    Hackathon: 'categoryHackathon',
+    Internship: 'categoryInternship',
+    Cultural: 'categoryCultural',
+    'Platform Update': 'categoryPlatformUpdate',
+  };
 
   useEffect(() => {
     fetchNews(localStorage.getItem('token')).then((items) => setLatestNews(items.slice(0, 3))).catch(() => setLatestNews([]));
@@ -143,11 +152,11 @@ export const RightPanel: React.FC<RightPanelProps> = ({
               </p>
               <AccountBadge accountType={user?.account_type} isVerified={user?.is_verified} isAdmin={user?.is_admin} />
             </div>
-            <p className="text-xs text-slate-500 truncate">{user?.email || 'turkhub.az'}</p>
+            <p className="text-xs text-slate-500 truncate">{user?.email || t('noEmail')}</p>
           </div>
         </div>
         <p className="mt-3 text-xs text-slate-400 leading-relaxed">
-          {user?.country || 'Azerbaijan'} • {user?.university || t('memberRole')} —{' '}
+          {localizedCountryName(user?.country, lang) || t('unknownCountry')} • {user?.university || t('memberRole')} —{' '}
           <span className="text-skyBlue font-medium">{user?.bio || t('innovatorBio')}</span>
         </p>
         <button
@@ -160,14 +169,14 @@ export const RightPanel: React.FC<RightPanelProps> = ({
 
       <div className="mt-6 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4">
         <button type="button" onClick={() => setActiveTab('news')} className="mb-3 flex w-full items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
-          Latest Announcements
+          {t('latestAnnouncements')}
           <ArrowRight className="h-3.5 w-3.5 text-skyBlue" />
         </button>
         <div className="space-y-2">
           {latestNews.slice(0, 3).map((item) => (
             <button key={item.id} type="button" onClick={() => setActiveTab('news')} className="block w-full border-l-2 border-skyBlue/40 pl-3 text-left">
               <span className="block truncate text-xs font-semibold text-slate-200">{item.title}</span>
-              <span className="block text-[10px] text-slate-500">{item.category}</span>
+              <span className="block text-[10px] text-slate-500">{t(newsCategoryKeys[item.category] || 'categoryGeneral')}</span>
             </button>
           ))}
           {!latestNews.length && <p className="text-[11px] text-slate-500">{t('noAnnouncementsYet')}</p>}
@@ -194,7 +203,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
                   <AccountBadge accountType={u.account_type} isVerified={u.is_verified} isAdmin={u.is_admin} compact />
                 </span>
                 <span className="block text-[10px] text-slate-500">
-                  {u.country} • {u.followers_count} {t('followersSuffix')}
+                  {localizedCountryName(u.country, lang) || t('unknownCountry')} • {u.followers_count} {t('followersSuffix')}
                 </span>
               </span>
               <button

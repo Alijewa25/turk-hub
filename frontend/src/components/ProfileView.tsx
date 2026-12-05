@@ -635,7 +635,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     type="url"
                     value={editWebsite}
                     onChange={(e) => setEditWebsite(e.target.value)}
-                    placeholder="https://"
+                    placeholder={t('websitePlaceholder')}
                     className="w-full px-3 py-2 bg-black border border-neutral-800 rounded-lg text-xs text-slate-100 focus:outline-none"
                   />
                 </>

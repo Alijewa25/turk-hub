@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Compass, Heart, Mail, Menu, MessageCircle, Plus, Rocket, Sparkles, UserPlus } from 'lucide-react';
 import { NotificationItem, timeAgo } from '../../api';
-import { flagOf, formatNotificationText, useI18n } from '../../i18n';
+import { flagOf, formatNotificationText, localizedCountryName, useI18n } from '../../i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface TopHeaderProps {
@@ -78,7 +78,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <span className="font-heading hidden bg-gradient-to-r from-skyBlue to-cyan-300 bg-clip-text text-xl font-extrabold leading-none tracking-tight text-transparent sm:inline">
             TURK HUB
           </span>
-          <span className="flex items-center gap-1 rounded-full border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-sm" title={user?.country}>
+          <span className="flex items-center gap-1 rounded-full border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-sm" title={localizedCountryName(user?.country, lang)}>
             {flagOf(user?.country)}
           </span>
         </a>

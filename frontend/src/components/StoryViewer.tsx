@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { mediaUrl, StoryItem } from '../api';
-import { useI18n } from '../i18n';
+import { localizedCountryName, useI18n } from '../i18n';
 import { UserAvatar } from './UserAvatar';
 
 interface StoryViewerProps {
@@ -25,7 +25,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({
   onDelete,
   onAddStory,
 }) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const story = stories[index];
   const [progress, setProgress] = useState(0);
   const [deleting, setDeleting] = useState(false);
@@ -108,7 +108,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({
             />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-slate-100 truncate">{story.user.full_name}</p>
-              <p className="text-[10px] text-slate-500">{story.user.country} • {t('storyOf')}</p>
+              <p className="text-[10px] text-slate-500">{localizedCountryName(story.user.country, lang) || t('unknownCountry')} • {t('storyOf')}</p>
             </div>
             <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors" aria-label={t('close')}>
               <X className="w-6 h-6" />

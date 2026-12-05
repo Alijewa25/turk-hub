@@ -101,7 +101,7 @@ def _heartbeat_kind(raw: str) -> Optional[str]:
 
 
 async def _ws_heartbeat(websocket: WebSocket):
-    """Keep Render/proxy idle connections alive with a ping every 15 seconds."""
+    """Keep reverse-proxy idle connections alive with a ping every 15 seconds."""
     try:
         while True:
             await asyncio.sleep(HEARTBEAT_INTERVAL)

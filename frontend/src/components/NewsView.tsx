@@ -11,7 +11,7 @@ interface NewsViewProps {
   user: any;
 }
 
-const CATEGORIES = ['All', 'Forum', 'Scholarship', 'Hackathon', 'Internship', 'Cultural', 'Platform Update'];
+const CATEGORIES = ['All', 'General', 'Forum', 'Scholarship', 'Hackathon', 'Internship', 'Cultural', 'Platform Update'];
 
 export const NewsView: React.FC<NewsViewProps> = ({ token }) => {
   const { t } = useI18n();
@@ -19,20 +19,52 @@ export const NewsView: React.FC<NewsViewProps> = ({ token }) => {
   const [submissions, setSubmissions] = useState<NewsItem[]>([]);
   const [category, setCategory] = useState('All');
   const [view, setView] = useState<'approved' | 'mine'>('approved');
+  const [newsLoading, setNewsLoading] = useState(true);
+  const [newsLoadFailed, setNewsLoadFailed] = useState(false);
+  const [submissionsLoading, setSubmissionsLoading] = useState(false);
+  const [submissionsLoadFailed, setSubmissionsLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Forum');
   const [coverUrl, setCoverUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
 
   useEffect(() => {
-    fetchNews(token).then(setNews).catch(() => setNews([]));
+    let active = true;
+    setNewsLoading(true);
+    setNewsLoadFailed(false);
+    fetchNews(token)
+      .then((items) => {
+        if (active) setNews(items);
+      })
+      .catch(() => {
+        if (active) {
+          setNews([]);
+          setNewsLoadFailed(true);
+        }
+      })
+      .finally(() => {
+        if (active) setNewsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [token]);
 
-  const openSubmissions = () => {
+  const openSubmissions = async () => {
     setView('mine');
-    fetchMyNews(token).then(setSubmissions).catch(() => setSubmissions([]));
+    setSubmissionsLoading(true);
+    setSubmissionsLoadFailed(false);
+    try {
+      setSubmissions(await fetchMyNews(token));
+    } catch {
+      setSubmissions([]);
+      setSubmissionsLoadFailed(true);
+    } finally {
+      setSubmissionsLoading(false);
+    }
   };
 
   const visible = (view === 'approved' ? news : submissions).filter(
@@ -40,6 +72,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ token }) => {
   );
   const categoryLabels: Record<string, string> = {
     All: t('categoryAll'),
+    General: t('categoryGeneral'),
     Forum: t('categoryForum'),
     Scholarship: t('categoryScholarship'),
     Hackathon: t('categoryHackathon'),
@@ -47,6 +80,8 @@ export const NewsView: React.FC<NewsViewProps> = ({ token }) => {
     Cultural: t('categoryCultural'),
     'Platform Update': t('categoryPlatformUpdate'),
   };
+  const loading = view === 'approved' ? newsLoading : submissionsLoading;
+  const loadFailed = view === 'approved' ? newsLoadFailed : submissionsLoadFailed;
 
   return (
     <section>
@@ -84,7 +119,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ token }) => {
             <div className="p-4">
               <div className="mb-2 flex items-center gap-2">
                 {item.is_pinned && <span className="flex items-center gap-1 rounded-full bg-skyBlue/10 px-2 py-1 text-[10px] text-skyBlue"><Pin className="h-3 w-3" /> {t('newsPinned')}</span>}
-                <span className="rounded-full border border-neutral-800 px-2 py-1 text-[10px] text-slate-400">{categoryLabels[item.category] || item.category}</span>
+                <span className="rounded-full border border-neutral-800 px-2 py-1 text-[10px] text-slate-400">{categoryLabels[item.category] || t('categoryGeneral')}</span>
                 {view === 'mine' && <span className={`ml-auto rounded-full px-2 py-1 text-[10px] ${item.status === 'approved' ? 'bg-emerald-500/10 text-emerald-400' : item.status === 'rejected' ? 'bg-red-500/10 text-red-400' : 'bg-amber-500/10 text-amber-400'}`}>{item.status === 'approved' ? t('newsApproved') : item.status === 'rejected' ? t('newsRejected') : t('adminPending')}</span>}
               </div>
               <h3 className="text-sm font-bold text-slate-100">{item.title}</h3>
@@ -102,24 +137,32 @@ export const NewsView: React.FC<NewsViewProps> = ({ token }) => {
             </div>
           </article>
         ))}
-        {!visible.length && <p className="py-10 text-center text-xs text-slate-500">{t('newsEmpty')}</p>}
+        {!visible.length && (
+          <p className="py-10 text-center text-xs text-slate-500">
+            {loading ? t('loading') : loadFailed ? t('newsLoadFailed') : t('newsEmpty')}
+          </p>
+        )}
       </div>
 
       {showForm && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4" onClick={() => setShowForm(false)}>
           <form onSubmit={async (event) => {
             event.preventDefault();
+            setSubmitFailed(false);
             setSubmitting(true);
             try {
               await submitNews(token, { title, content, category: selectedCategory, cover_image_url: coverUrl || null });
               setTitle(''); setContent(''); setCoverUrl(''); setShowForm(false);
-              openSubmissions();
+              await openSubmissions();
+            } catch {
+              setSubmitFailed(true);
             } finally {
               setSubmitting(false);
             }
           }} onClick={(event) => event.stopPropagation()} className="w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-950 p-5">
             <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-bold">{t('newsProposeHeading')}</h3><button type="button" onClick={() => setShowForm(false)}><X className="h-4 w-4 text-slate-500" /></button></div>
             <div className="space-y-3">
+              {submitFailed && <p role="alert" className="text-xs text-red-400">{t('newsSubmitFailed')}</p>}
               <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder={t('newsTitlePlaceholder')} className="w-full rounded-lg border border-neutral-800 bg-black px-3 py-2 text-xs" />
               <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="w-full rounded-lg border border-neutral-800 bg-black px-3 py-2 text-xs">
                 {CATEGORIES.filter((item) => item !== 'All').map((item) => <option key={item} value={item}>{categoryLabels[item]}</option>)}

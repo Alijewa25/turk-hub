@@ -1,6 +1,10 @@
-from pydantic import BaseModel, Field, computed_field, model_validator
-from typing import Any, Optional, Dict, List, Literal
+from pydantic import BaseModel, BeforeValidator, Field, computed_field, model_validator
+from typing import Annotated, Any, Optional, Dict, List, Literal
 from datetime import datetime
+from country_utils import normalize_country
+
+
+CountryValue = Annotated[Optional[str], BeforeValidator(normalize_country)]
 
 
 class ProjectCreate(BaseModel):
@@ -30,9 +34,9 @@ class ProjectResponse(BaseModel):
 class UserCreate(BaseModel):
     full_name: str
     email: str
-    password: str
+    password: str = Field(..., min_length=8)
     username: Optional[str] = None
-    country: Optional[str] = None
+    country: CountryValue = None
     account_type: Literal["individual", "organization"] = "individual"
     org_name: Optional[str] = None
     org_category: Optional[str] = None
@@ -45,7 +49,7 @@ class UserResponse(BaseModel):
     full_name: str
     email: str
     username: Optional[str] = None
-    country: Optional[str] = None
+    country: CountryValue = None
     university: Optional[str] = None
     bio: Optional[str] = None
     profile_picture: Optional[str] = None
@@ -65,7 +69,7 @@ class PublicUserInfo(BaseModel):
     id: int
     full_name: str
     username: Optional[str] = None
-    country: Optional[str] = None
+    country: CountryValue = None
     university: Optional[str] = None
     bio: Optional[str] = None
     profile_picture: Optional[str] = None
@@ -83,7 +87,7 @@ class PublicUserInfo(BaseModel):
 class UserUpdate(BaseModel):
     username: Optional[str] = None
     full_name: Optional[str] = None
-    country: Optional[str] = None
+    country: CountryValue = None
     university: Optional[str] = None
     bio: Optional[str] = None
     profile_picture: Optional[str] = None
@@ -114,13 +118,13 @@ class Token(BaseModel):
 class StoryCreate(BaseModel):
     text: str = ""
     media_url: Optional[str] = None
-    country: Optional[str] = None
+    country: CountryValue = None
 
 
 class StoryResponse(BaseModel):
     id: int
     user: PublicUserInfo
-    country: Optional[str] = None
+    country: CountryValue = None
     text: Optional[str] = None
     media_url: Optional[str] = None
     created_at: Optional[datetime] = None
@@ -173,7 +177,7 @@ class AdminUserResponse(BaseModel):
     account_type: Literal["individual", "organization"] = "individual"
     is_verified: bool = False
     is_admin: bool = False
-    country: Optional[str] = None
+    country: CountryValue = None
     created_at: Optional[datetime] = None
     avatar_url: Optional[str] = None
 

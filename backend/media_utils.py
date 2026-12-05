@@ -1,6 +1,10 @@
+from io import BytesIO
 import os
 import logging
 from typing import Optional
+import warnings
+
+from PIL import Image, UnidentifiedImageError
 
 logger = logging.getLogger("turk_hub")
 
@@ -10,6 +14,50 @@ UPLOAD_DIR = os.path.join(BACKEND_DIR, "uploads")
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
 CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "").strip()
 CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+MAX_IMAGE_PIXELS = 40_000_000
+IMAGE_FORMATS = {
+    ".jpg": ("JPEG", "image/jpeg"),
+    ".jpeg": ("JPEG", "image/jpeg"),
+    ".png": ("PNG", "image/png"),
+    ".gif": ("GIF", "image/gif"),
+    ".webp": ("WEBP", "image/webp"),
+}
+
+
+class InvalidImageContent(ValueError):
+    pass
+
+
+def verify_image_content(content: bytes, extension: str) -> str:
+    expected = IMAGE_FORMATS.get(extension.lower())
+    if expected is None:
+        raise InvalidImageContent("Unsupported image extension")
+
+    expected_format, media_type = expected
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(BytesIO(content)) as image:
+                if image.format != expected_format:
+                    raise InvalidImageContent("Image format does not match its extension")
+                if image.width * image.height > MAX_IMAGE_PIXELS:
+                    raise InvalidImageContent("Image dimensions exceed the allowed limit")
+                image.verify()
+            with Image.open(BytesIO(content)) as image:
+                image.load()
+    except InvalidImageContent:
+        raise
+    except (
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        OSError,
+        SyntaxError,
+        UnidentifiedImageError,
+        ValueError,
+    ) as exc:
+        raise InvalidImageContent("Image content is invalid or incomplete") from exc
+
+    return media_type
 
 
 def ensure_upload_dir() -> None:

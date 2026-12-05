@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Check, ChevronDown, Globe2, Layers, Sparkles, Users, X } from 'lucide-react';
-import { LANG_META, UNION_COUNTRIES, type LangCode, useI18n } from '../i18n';
+import { LANG_META, localizedCountryName, UNION_COUNTRIES, type LangCode, useI18n } from '../i18n';
 import { API_URL, SUPPORT_EMAIL } from '../api';
 
 export interface AuthUser {
@@ -85,6 +85,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!isLogin && password.length < 8) {
+      setError(t('passwordMinLength'));
+      return;
+    }
     setLoading(true);
 
     try {
@@ -142,7 +146,12 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
     } catch (err: any) {
       const detail = err.response?.data?.detail;
       const message = typeof detail === 'string' && detail.trim() ? detail : null;
-      if (err.response?.status === 401) {
+      const passwordTooShort = Array.isArray(detail) && detail.some(
+        (item: any) => item?.loc?.includes('password') && item?.type === 'string_too_short',
+      );
+      if (passwordTooShort) {
+        setError(t('passwordMinLength'));
+      } else if (err.response?.status === 401) {
         setError(t('loginInvalid'));
       } else if (err.response?.status === 400) {
         setError(message || t('registerError'));
@@ -229,7 +238,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
               {f}
             </span>
           ))}
-          <span className="ml-2 text-xs text-neutral-500">{UNION_COUNTRIES.map((c) => c.name).join(' • ')}</span>
+          <span className="ml-2 text-xs text-neutral-500">
+            {UNION_COUNTRIES.map((country) => localizedCountryName(country.id, lang)).join(' • ')}
+          </span>
         </div>
       </div>
 
@@ -305,7 +316,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                       <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('labelFullName')}</label>
                       <input
                         type="text"
-                        placeholder={t('labelFullName')}
+                        placeholder={t('fullNamePlaceholder')}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         required
@@ -325,7 +336,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('websiteLabel')}</label>
-                      <input type="url" placeholder="https://" value={website} onChange={(e) => setWebsite(e.target.value)} className={inputClass} />
+                      <input type="url" placeholder={t('websitePlaceholder')} value={website} onChange={(e) => setWebsite(e.target.value)} className={inputClass} />
                     </div>
                   </>
                 )}
@@ -334,7 +345,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   <select value={country} onChange={(e) => setCountry(e.target.value)} required className={inputClass}>
                     <option value="" disabled>{t('selectCountry')}</option>
                     {UNION_COUNTRIES.map((item) => (
-                      <option key={item.id} value={item.id}>{item.flag} {item.name}</option>
+                      <option key={item.id} value={item.id}>{item.flag} {localizedCountryName(item.id, lang)}</option>
                     ))}
                   </select>
                 </div>
@@ -366,18 +377,28 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                 className={inputClass}
               />
             </div>
+            {!isLogin && <p className="text-[10px] leading-relaxed text-slate-500">{t('emailVerificationNotRequired')}</p>}
 
             <div>
               <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('labelPassword')}</label>
               <input
+                name="password"
                 type="password"
                 placeholder={t('passwordMask')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onInvalid={(event) => {
+                  if (!isLogin && event.currentTarget.validity.tooShort) {
+                    event.preventDefault();
+                    setError(t('passwordMinLength'));
+                  }
+                }}
                 required
-                minLength={4}
+                minLength={isLogin ? 1 : 8}
+                aria-describedby={!isLogin ? 'password-length-hint' : undefined}
                 className={inputClass}
               />
+              {!isLogin && <p id="password-length-hint" className="text-[10px] text-slate-500">{t('passwordMinLength')}</p>}
             </div>
 
             <button

@@ -15,6 +15,7 @@ if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 import models
+from country_utils import migrate_stored_country_values
 from database import engine
 from media_utils import UPLOAD_DIR, ensure_upload_dir
 from routers.auth import router as auth_router, set_init_db_fn
@@ -207,6 +208,12 @@ def init_db() -> bool:
             logger.exception("Schema column sync failed")
         sync_db_schema(engine)
         try:
+            normalized_countries = migrate_stored_country_values(engine)
+            if normalized_countries:
+                logger.info("Normalized %s stored country values", normalized_countries)
+        except Exception:
+            logger.exception("Could not normalize legacy country values")
+        try:
             admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
             if admin_email:
                 from database import SessionLocal
@@ -300,6 +307,31 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "base-uri 'self'; "
+    "object-src 'none'; "
+    "frame-ancestors 'none'; "
+    "form-action 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
+    "font-src 'self' data: https://fonts.gstatic.com; "
+    "img-src 'self' data: blob: https:; "
+    "media-src 'self' data: blob: https:; "
+    "connect-src 'self' https: wss: http://localhost:8000 http://127.0.0.1:8000 "
+    "ws://localhost:5173 ws://127.0.0.1:5173"
+)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+    return response
 
 
 def _cors_error_response(

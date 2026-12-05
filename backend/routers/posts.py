@@ -13,7 +13,13 @@ import schemas
 from auth_utils import get_current_user
 from database import get_db
 from db_utils import safe_list_query
-from media_utils import UPLOAD_DIR, ensure_upload_dir, upload_to_cloudinary
+from media_utils import (
+    UPLOAD_DIR,
+    InvalidImageContent,
+    ensure_upload_dir,
+    upload_to_cloudinary,
+    verify_image_content,
+)
 from notification_service import create_notification
 from translation_service import detect_translation_lang
 
@@ -384,14 +390,23 @@ async def upload_file(file: UploadFile = File(...), current_user: models.User = 
     if len(content) > max_bytes:
         raise HTTPException(status_code=400, detail="Fayl ölçüsü 5MB-dan böyük ola bilməz")
 
-    # 1. Cloudinary upload if configured (persistent across Render restarts)
+    image_extensions = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+    media_type = "application/pdf"
+    if ext in image_extensions:
+        try:
+            media_type = verify_image_content(content, ext)
+        except InvalidImageContent as exc:
+            raise HTTPException(status_code=400, detail="Fayl etibarlı şəkil deyil") from exc
+    elif not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Fayl etibarlı PDF deyil")
+
+    # 1. Use persistent object storage when it is configured.
     c_url = upload_to_cloudinary(content, file.filename or f"upload_{uuid.uuid4().hex}{ext}", folder="turk_hub/uploads")
     if c_url:
         return {"url": c_url, "file_url": c_url, "filename": file.filename}
 
     # 2. For image files without Cloudinary, store compressed base64 data URI so media persists across ephemeral restarts
-    if ext in {".jpg", ".jpeg", ".png", ".gif", ".webp"} and len(content) <= 2 * 1024 * 1024:
-        media_type = file.content_type or ("image/jpeg" if ext in {".jpg", ".jpeg"} else f"image/{ext.lstrip('.')}")
+    if ext in image_extensions and len(content) <= 2 * 1024 * 1024:
         try:
             from PIL import Image
             with Image.open(io.BytesIO(content)) as image:
@@ -404,8 +419,8 @@ async def upload_file(file: UploadFile = File(...), current_user: models.User = 
                 opt_content = output.getvalue()
                 data_uri = f"data:image/jpeg;base64,{base64.b64encode(opt_content).decode('ascii')}"
                 return {"url": data_uri, "file_url": data_uri, "filename": file.filename}
-        except Exception:
-            pass
+        except (OSError, ValueError) as exc:
+            logger.warning("Could not optimize uploaded image; storing validated original: %s", exc)
 
     # 3. Fallback to local /uploads directory
     ensure_upload_dir()

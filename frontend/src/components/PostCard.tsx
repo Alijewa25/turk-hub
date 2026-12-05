@@ -147,7 +147,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, token = null, postId, 
         const mapComment = (item: ApiComment): PostComment => ({
           id: String(item.id),
           authorId: item.author?.id ?? item.user_id,
-          author: item.author?.full_name || item.author?.username || 'User',
+          author: item.author?.full_name || item.author?.username || t('userGeneric'),
           authorAvatar: item.author?.avatar_url ?? item.author?.profile_picture,
           text: item.text || item.body,
           sourceLang: item.source_lang || undefined,
@@ -565,7 +565,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, token = null, postId, 
                   <UserAvatar name={liker.full_name} avatarUrl={liker.avatar_url ?? liker.profile_picture} className="w-9 h-9 text-sm" />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-slate-100">{liker.account_type === 'organization' ? liker.org_name || liker.full_name : liker.full_name}</p>
-                    <p className="truncate text-[10px] text-slate-500">@{liker.username || liker.id} • {liker.country || liker.org_name || ''}</p>
+                    <p className="truncate text-[10px] text-slate-500">@{liker.username || liker.id} • {localizedCountryName(liker.country, lang) || liker.org_name || ''}</p>
                   </div>
                 </button>
               ))}
