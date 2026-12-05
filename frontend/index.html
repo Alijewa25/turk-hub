@@ -34,7 +34,7 @@
           var stored = localStorage.getItem('th_theme');
           var theme = stored === 'light' || stored === 'dark'
             ? stored
-            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            : 'dark';
           var root = document.documentElement;
           root.setAttribute('data-theme', theme);
           root.classList.toggle('dark', theme === 'dark');
