@@ -388,8 +388,8 @@ export function App() {
     explore: t('navExplore'),
     rooms: t('navRooms'),
     messages: t('navMessages'),
-    news: 'News & Announcements',
-    admin: 'Admin Panel',
+    news: t('navNews'),
+    admin: t('navAdmin'),
     dictionary: t('navDictionary'),
     projects: t('navProjects'),
     notifications: t('navNotifications'),
@@ -705,13 +705,13 @@ export function App() {
           )}
 
           {activeTab === 'news' && (
-            <ErrorBoundary title={t('sectionLoadError').replace('{section}', 'News')}>
+            <ErrorBoundary title={t('sectionLoadError').replace('{section}', t('navNews'))}>
               <NewsView token={token} user={user} />
             </ErrorBoundary>
           )}
 
           {activeTab === 'admin' && (
-            <ErrorBoundary title="Admin Panel">
+            <ErrorBoundary title={t('adminPanel')}>
               <AdminDashboardView
                 token={token}
                 user={user}
@@ -766,7 +766,7 @@ export function App() {
                         </span>
                         <UserAvatar name={n.actor_name} avatarUrl={n.actor_avatar} className="w-8 h-8" />
                         <span className="min-w-0 flex-1 text-xs text-slate-300">{formatNotificationText(n, lang, t)}</span>
-                        <span className="text-[10px] text-slate-600 shrink-0">{timeAgo(n.created_at)}</span>
+                        <span className="text-[10px] text-slate-600 shrink-0">{timeAgo(n.created_at, lang.toLowerCase())}</span>
                       </li>
                     );
                   })}

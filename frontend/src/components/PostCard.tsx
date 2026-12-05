@@ -296,7 +296,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
           <button type="button" onClick={() => { setReplyTo(c); setComment(''); }} className="text-xs text-slate-500 hover:text-skyBlue">{t('reply')}</button>
           {canDelete && (
             <button type="button" onClick={() => {
-              if (!window.confirm('Delete this comment?')) return;
+              if (!window.confirm(t('adminDeleteCommentConfirm'))) return;
               deleteComment(token, Number(c.id)).then(() => {
                 const removeComment = (items: PostComment[]): PostComment[] =>
                   items
@@ -304,7 +304,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
                     .map((item) => ({ ...item, replies: removeComment(item.replies || []) }));
                 setComments((prev) => removeComment(prev));
                 setCommentCount((count) => Math.max(0, count - 1));
-              }).catch(() => window.alert('Could not delete comment.'));
+              }).catch(() => window.alert(t('adminDeleteCommentFailed')));
             }} className="text-xs text-red-400 hover:text-red-300">{t('delete')}</button>
           )}
         </div>
@@ -353,7 +353,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
             <button
               type="button"
               onClick={() => setShowMenu((value) => !value)}
-              aria-label="Post actions"
+              aria-label={t('postActions')}
               className="px-1 text-lg text-slate-500 hover:text-slate-200"
             >
               ...
@@ -364,10 +364,10 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onJoin, token = null, 
                   type="button"
                   onClick={() => {
                     setShowMenu(false);
-                    if (window.confirm('Delete this post?')) {
+                    if (window.confirm(t('adminDeletePostConfirm'))) {
                       deletePost(token, pid)
                         .then(() => onDeleted?.(pid))
-                        .catch(() => window.alert('Could not delete post.'));
+                        .catch(() => window.alert(t('adminDeletePostFailed')));
                     }
                   }}
                   className="w-full rounded-md px-3 py-2 text-left text-xs text-red-400 hover:bg-red-500/10"

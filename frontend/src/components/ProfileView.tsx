@@ -508,13 +508,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <input
                     value={editOrgName}
                     onChange={(e) => setEditOrgName(e.target.value)}
-                    placeholder="Organization Name"
+                    placeholder={t('organizationNamePlaceholder')}
                     className="w-full px-3 py-2 bg-black border border-neutral-800 rounded-lg text-xs text-slate-100 focus:outline-none"
                   />
                   <input
                     value={editOrgCategory}
                     onChange={(e) => setEditOrgCategory(e.target.value)}
-                    placeholder="Organization category"
+                    placeholder={t('organizationCategoryPlaceholder')}
                     className="w-full px-3 py-2 bg-black border border-neutral-800 rounded-lg text-xs text-slate-100 focus:outline-none"
                   />
                   <input

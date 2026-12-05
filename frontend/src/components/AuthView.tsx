@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Check, ChevronDown, Globe2, Layers, Sparkles, Users, X } from 'lucide-react';
-import { LANG_META, UNION_COUNTRIES, useI18n } from '../i18n';
+import { LANG_META, UNION_COUNTRIES, type LangCode, useI18n } from '../i18n';
 import { API_URL } from '../api';
 
 export interface AuthUser {
@@ -24,14 +24,13 @@ interface AuthViewProps {
 }
 
 const BRAND_FLAGS = ['🇦🇿', '🇹🇷', '🇰🇿', '🇺🇿', '🇰🇬', '🇹🇲'];
-const RECOVERY_CONTENT: Record<string, { title: string; body: string }> = {
+const RECOVERY_CONTENT: Record<LangCode, { title: string; body: string }> = {
   AZ: { title: 'Şifrəni unutdum', body: 'Hesab bərpası üçün support@turkhub.az ünvanına yazın. E-poçt ünvanınızı və istifadəçi adınızı qeyd edin; dəstək komandamız növbəti addımları izah edəcək.' },
   TR: { title: 'Parolamı unuttum', body: 'Hesabınızı kurtarmak için support@turkhub.az adresine yazın. E-posta adresinizi ve kullanıcı adınızı ekleyin; destek ekibimiz sonraki adımları paylaşacaktır.' },
   KK: { title: 'Құпия сөзді ұмыттым', body: 'Есептік жазбаңызды қалпына келтіру үшін support@turkhub.az мекенжайына жазыңыз. Электрондық поштаңыз бен пайдаланушы атыңызды көрсетіңіз.' },
   KY: { title: 'Сырсөзүмдү унуттум', body: 'Аккаунтту калыбына келтирүү үчүн support@turkhub.az дарегине жазыңыз. Электрондук почтаңызды жана колдонуучу атыңызды көрсөтүңүз.' },
   UZ: { title: 'Parolni unutdim', body: 'Hisobni tiklash uchun support@turkhub.az manziliga yozing. Elektron pochtangiz va foydalanuvchi nomingizni ko‘rsating.' },
   TK: { title: 'Parolymy untdum', body: 'Hasaby dikeltmek üçin support@turkhub.az salgysyna ýazyň. E-poçtaňyzy we ulanyjy adyňyzy görkeziň.' },
-  EN: { title: 'Forgot password', body: 'To recover your account, email support@turkhub.az with your email address and username. Our support team will explain the next steps.' },
 };
 
 export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
@@ -282,7 +281,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
             {!isLogin && (
               <>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">Account type</label>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('accountTypeLabel')}</label>
                   <div className="grid grid-cols-2 gap-2">
                     {(['individual', 'organization'] as const).map((type) => (
                       <button
@@ -295,7 +294,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                             : 'border-neutral-800 bg-black/40 text-slate-400'
                         }`}
                       >
-                        {type === 'individual' ? 'Individual' : 'Organization / Company'}
+                        {type === 'individual' ? t('accountIndividual') : t('accountOrganization')}
                       </button>
                     ))}
                   </div>
@@ -317,31 +316,31 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                 ) : (
                   <>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">Organization Name</label>
-                      <input type="text" placeholder="Organization Name" value={orgName} onChange={(e) => setOrgName(e.target.value)} required className={inputClass} />
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('organizationNameLabel')}</label>
+                      <input type="text" placeholder={t('organizationNamePlaceholder')} value={orgName} onChange={(e) => setOrgName(e.target.value)} required className={inputClass} />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">Category</label>
-                      <input type="text" placeholder="University, Tech Hub, Company, NGO" value={orgCategory} onChange={(e) => setOrgCategory(e.target.value)} className={inputClass} />
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('categoryLabel')}</label>
+                      <input type="text" placeholder={t('organizationCategoryPlaceholder')} value={orgCategory} onChange={(e) => setOrgCategory(e.target.value)} className={inputClass} />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">Website</label>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('websiteLabel')}</label>
                       <input type="url" placeholder="https://" value={website} onChange={(e) => setWebsite(e.target.value)} className={inputClass} />
                     </div>
                   </>
                 )}
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">Country</label>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('countryLabel')}</label>
                   <select value={country} onChange={(e) => setCountry(e.target.value)} required className={inputClass}>
-                    <option value="" disabled>Select country</option>
+                    <option value="" disabled>{t('selectCountry')}</option>
                     {UNION_COUNTRIES.map((item) => (
                       <option key={item.id} value={item.id}>{item.flag} {item.name}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">Bio / Description</label>
-                  <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Tell the community about you or your organization" className={`${inputClass} resize-none`} />
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('bioDescriptionLabel')}</label>
+                  <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder={t('bioDescriptionPlaceholder')} className={`${inputClass} resize-none`} />
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-slate-400 mb-1.5 ml-1">{t('usernameLabel')}</label>
@@ -396,7 +395,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
               onClick={() => setRecoveryOpen(true)}
               className="mt-4 w-full text-center text-xs font-semibold text-skyBlue hover:underline"
             >
-              {(RECOVERY_CONTENT[lang] || RECOVERY_CONTENT.EN).title}
+              {RECOVERY_CONTENT[lang].title}
             </button>
           )}
 
@@ -430,13 +429,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
             >
               <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
                 <h2 id="recovery-modal-title" className="text-sm font-bold text-slate-100">
-                  {(RECOVERY_CONTENT[lang] || RECOVERY_CONTENT.EN).title}
+                  {RECOVERY_CONTENT[lang].title}
                 </h2>
                 <button type="button" onClick={() => setRecoveryOpen(false)} aria-label={t('close')} className="text-slate-400 hover:text-slate-100">
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-slate-300">{(RECOVERY_CONTENT[lang] || RECOVERY_CONTENT.EN).body}</p>
+              <p className="mt-4 text-sm leading-relaxed text-slate-300">{RECOVERY_CONTENT[lang].body}</p>
               <a
                 href="mailto:support@turkhub.az"
                 className="mt-4 inline-flex text-sm font-semibold text-skyBlue hover:underline"

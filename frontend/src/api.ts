@@ -321,7 +321,7 @@ export async function translateText(
     ? normalizedSource
     : (/[ґА-яЁёӘәҒғҚқӨөҰұҮүҺһІі]/u.test(clean)
       ? (/ҚқҒғӨөҰұҮүҺһІі/u.test(clean) ? 'kk' : 'ky')
-      : (/[ıİəƏşŞçÇğĞöÖüÜ]/u.test(clean) ? 'az' : 'en'));
+      : 'az');
   const myMemorySources = [normalizedSource && normalizedSource !== 'auto' ? normalizedSource : 'Autodetect'];
   const translatedParts: string[] = [];
   let fallbackRequestCount = 0;
@@ -595,14 +595,14 @@ export async function fetchProjects(token: string | null = null): Promise<Projec
   } catch (err: any) {
     if (err?.response?.status !== 404) {
       logApiFailure('fetchProjects', err);
-      throw friendlyError(err, 'Projects could not be loaded.');
+      throw friendlyError(err, 'Layihələr yüklənə bilmədi.');
     }
     try {
       const res = await axios.get(`${API_URL}/projects`, { headers: headers(token) });
       return Array.isArray(res.data) ? res.data : [];
     } catch (fallbackErr) {
       logApiFailure('fetchProjects fallback', fallbackErr);
-      throw friendlyError(fallbackErr, 'Projects could not be loaded.');
+      throw friendlyError(fallbackErr, 'Layihələr yüklənə bilmədi.');
     }
   }
 }
@@ -683,7 +683,7 @@ export async function fetchPosts(token: string | null): Promise<ApiPost[]> {
     return res.data;
   } catch (err) {
     logApiFailure('fetchPosts', err);
-    throw friendlyError(err, 'The feed could not be loaded.');
+    throw friendlyError(err, 'Lent yüklənə bilmədi.');
   }
 }
 
@@ -901,16 +901,34 @@ export async function uploadAvatar(token: string | null, formData: FormData) {
   }
 }
 
-export function timeAgo(iso?: string | null): string {
+export function timeAgo(iso?: string | null, language?: string): string {
   if (!iso) return '';
-  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return `${seconds}s`;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  const activeLanguage =
+    language ||
+    (typeof localStorage !== 'undefined' ? localStorage.getItem('th_lang')?.toLowerCase() : null) ||
+    'az';
+  const locales: Record<string, string> = {
+    az: 'az-AZ',
+    tr: 'tr-TR',
+    kk: 'kk-KZ',
+    ky: 'ky-KG',
+    uz: 'uz-UZ',
+    tk: 'tk-TM',
+  };
+  const relativeTime = new Intl.RelativeTimeFormat(locales[normalizeLangCode(activeLanguage)] || 'az-AZ', {
+    numeric: 'auto',
+    style: 'short',
+  });
+  if (seconds < 60) return relativeTime.format(-seconds, 'second');
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return relativeTime.format(-minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return relativeTime.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
-  return `${days}g`;
+  return relativeTime.format(-days, 'day');
 }
 
 export interface NotificationItem {

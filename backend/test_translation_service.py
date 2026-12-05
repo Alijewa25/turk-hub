@@ -6,6 +6,20 @@ import translation_service
 
 
 class TranslationServiceTests(unittest.TestCase):
+    def test_only_six_turkic_languages_are_supported(self):
+        self.assertEqual(
+            translation_service.SUPPORTED_TRANSLATION_LANGS,
+            {"az", "tr", "kk", "uz", "tk", "ky"},
+        )
+        self.assertNotIn(
+            translation_service.normalize_translation_lang("en"),
+            translation_service.SUPPORTED_TRANSLATION_LANGS,
+        )
+        self.assertEqual(
+            set(translation_service.TRANSLATION_PROVIDER_CODES),
+            translation_service.SUPPORTED_TRANSLATION_LANGS,
+        )
+
     def test_long_text_is_split_at_safe_boundaries_and_reconstructed(self):
         text = "First sentence. " * 40
 
@@ -44,7 +58,7 @@ class TranslationServiceTests(unittest.TestCase):
         translate_chunk = AsyncMock(side_effect=["translated first chunk", None])
         with patch("translation_service._translate_chunk", translate_chunk):
             result = asyncio.run(
-                translation_service.external_translate("first " * 80, "az", "en")
+                translation_service.external_translate("first " * 80, "az", "tr")
             )
 
         self.assertIsNone(result)

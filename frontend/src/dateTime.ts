@@ -5,7 +5,7 @@ export function parseUtcDate(value?: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function exactDateTime(value?: string | null, locale = 'en-GB'): string {
+export function exactDateTime(value?: string | null, locale = 'az-AZ'): string {
   const date = parseUtcDate(value);
   if (!date) return '';
   return new Intl.DateTimeFormat(locale, {
@@ -17,16 +17,17 @@ export function exactDateTime(value?: string | null, locale = 'en-GB'): string {
   }).format(date);
 }
 
-export function hybridTimestamp(value?: string | null, locale = 'en-GB'): string {
+export function hybridTimestamp(value?: string | null, locale = 'az-AZ'): string {
   const date = parseUtcDate(value);
   if (!date) return '';
   const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-  if (seconds < 60) return `${seconds}s ago`;
+  const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+  if (seconds < 60) return relativeTime.format(-seconds, 'second');
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return relativeTime.format(-minutes, 'minute');
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return relativeTime.format(-hours, 'hour');
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return relativeTime.format(-days, 'day');
   return exactDateTime(value, locale);
 }

@@ -30,7 +30,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, user,
     { id: 'rooms', label: t('navRooms'), icon: MessageCircle },
     { id: 'messages', label: t('navMessages'), icon: Mail },
     { id: 'projects', label: t('navProjects'), icon: Rocket },
-    { id: 'news', label: 'News', icon: Megaphone },
+    { id: 'news', label: t('navNews'), icon: Megaphone },
     { id: 'dictionary', label: t('navDictionary'), icon: BookOpen },
     { id: 'notifications', label: t('navNotifications'), icon: Bell, badge: unreadCount > 0 ? unreadCount : undefined },
     { id: 'profile', label: t('navProfile'), icon: User },
@@ -38,7 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, user,
   if (user?.is_admin) {
     navItems.push({
       id: 'admin',
-      label: 'Admin Panel',
+      label: t('navAdmin'),
       icon: Crown,
       badge: pendingNewsCount > 0 ? pendingNewsCount : undefined,
     });

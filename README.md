@@ -6,11 +6,11 @@
 
 ### The Pan-Turkic Youth & Innovation Network
 
-**One network. Six nations. Seven languages. Zero borders.**
+**One network. Six nations. Six languages. Zero borders.**
 
 [![Live Platform](https://img.shields.io/badge/Live_Platform-turkyouthhub.org-E4002B?style=for-the-badge&logo=vercel&logoColor=white)](https://www.turkyouthhub.org)
 [![Tech Stack](https://img.shields.io/badge/Stack-React%20%7C%20FastAPI%20%7C%20PostgreSQL-0A66C2?style=for-the-badge&logo=react&logoColor=white)](#tech-stack)
-[![Languages](https://img.shields.io/badge/Languages-7%20Turkic%20%2B%20EN-00A86B?style=for-the-badge&logo=googletranslate&logoColor=white)](#features)
+[![Languages](https://img.shields.io/badge/Languages-6%20Turkic-00A86B?style=for-the-badge&logo=googletranslate&logoColor=white)](#features)
 [![License](https://img.shields.io/badge/License-Proprietary-black?style=for-the-badge)](#license)
 
 [**🚀 Live Demo**](https://www.turkyouthhub.org) · [**🧩 Problem**](#problem-solution) · [**✨ Features**](#features) · [**🏗️ Architecture**](#architecture) · [**🗺️ Roadmap**](#roadmap) · [**🌐 Languages**](#multilingual) · [**📄 License**](#license)
@@ -56,7 +56,7 @@ The Turkic world shares deep historical, cultural, and linguistic roots, yet its
 | **Product** | Full-stack, production-deployed web platform |
 | **Live URL** | [https://www.turkyouthhub.org](https://www.turkyouthhub.org) |
 | **Markets** | 🇦🇿 Azerbaijan · 🇹🇷 Turkey · 🇰🇿 Kazakhstan · 🇺🇿 Uzbekistan · 🇰🇬 Kyrgyzstan · 🇹🇲 Turkmenistan |
-| **Interface languages** | Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, Turkmen, English |
+| **Interface languages** | Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, Turkmen |
 | **Core idea** | Borderless communication + linguistic bridge + project-centric collaboration |
 | **Founder & Creator** | Tahmina Aliyeva |
 
@@ -79,7 +79,7 @@ The Turkic world shares deep historical, cultural, and linguistic roots, yet its
 | Pillar | Description | Delivered by |
 |--------|-------------|--------------|
 | 🗣️ **Borderless Communication** | One network where users from six countries talk in real time, publicly and privately. | Live chat rooms, direct messages, social feed, stories, notifications |
-| 🌉 **Linguistic Bridge** | Users stay in their own language while understanding everyone else. | 7-language UI, one-click cross-dialect translation, comparative etymology dictionary |
+| 🌉 **Linguistic Bridge** | Users stay in their own language while understanding everyone else. | 6-language UI, one-click cross-dialect translation, comparative etymology dictionary |
 | 🤝 **Project-Centric Collaboration** | Connections turn into real output: teams, startups, research, hackathons. | Project Hub with team formation, skill matching, and join-request management |
 
 ---
@@ -102,8 +102,8 @@ The Turkic world shares deep historical, cultural, and linguistic roots, yet its
 
 ## ✨ Core Features
 
-### 1. 🌐 7-Language Localized UI
-The full interface is available in **Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, Turkmen, and English**. Users can switch language at any time, so each person works in their own language.
+### 1. 🌐 6-Language Localized UI
+The full interface is available in **Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, and Turkmen**. Users can switch language at any time, so each person works in their own language.
 
 ### 2. 🔁 Instant Cross-Dialect Translation
 - One-click translation of **social feed posts**
@@ -167,7 +167,7 @@ flowchart LR
     U["👥 Users<br/>AZ · TR · KZ · UZ · KG · TM"]
 
     subgraph FE["Frontend · Vercel"]
-        A["React 18 + TypeScript<br/>Vite + Tailwind CSS<br/>7-language i18n UI"]
+        A["React 18 + TypeScript<br/>Vite + Tailwind CSS<br/>6-language i18n UI"]
     end
 
     subgraph BE["Backend · Render"]
@@ -307,7 +307,7 @@ Experience the platform in about two minutes at **[www.turkyouthhub.org](https:/
 
 | Step | Action | What it shows |
 |------|--------|---------------|
-| 1 | Switch the interface language | The 7-language localized UI |
+| 1 | Switch the interface language | The 6-language localized UI |
 | 2 | Open the social feed and translate a post | Cross-dialect translation |
 | 3 | Join a country or global chat room | Real-time WebSocket communication |
 | 4 | Send a direct message | Private chat with persistent history |
@@ -356,7 +356,7 @@ Yes. The platform is deployed and publicly accessible at [www.turkyouthhub.org](
 
 <br>
 
-Azerbaijan, Turkey, Kazakhstan, Uzbekistan, Kyrgyzstan, and Turkmenistan. The interface is available in Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, Turkmen, and English.
+Azerbaijan, Turkey, Kazakhstan, Uzbekistan, Kyrgyzstan, and Turkmenistan. The interface is available in Azerbaijani, Turkish, Kazakh, Uzbek, Kyrgyz, and Turkmen.
 
 </details>
 

@@ -59,13 +59,13 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
     { id: 'rooms', label: t('navRooms'), icon: MessageCircle },
     { id: 'messages', label: t('navMessages'), icon: Mail },
     { id: 'projects', label: t('navProjects'), icon: Rocket },
-    { id: 'news', label: 'News', icon: Megaphone },
+    { id: 'news', label: t('navNews'), icon: Megaphone },
     { id: 'dictionary', label: t('navDictionary'), icon: BookOpen },
     { id: 'notifications', label: t('navNotifications'), icon: Bell, badge: unreadCount > 0 ? unreadCount : undefined },
     { id: 'profile', label: t('navProfile'), icon: User },
   ];
   if (user?.is_admin) {
-    navItems.push({ id: 'admin', label: 'Admin Panel', icon: Crown, badge: pendingNewsCount > 0 ? pendingNewsCount : undefined });
+    navItems.push({ id: 'admin', label: t('navAdmin'), icon: Crown, badge: pendingNewsCount > 0 ? pendingNewsCount : undefined });
   }
 
   const navigate = (tab: string) => {

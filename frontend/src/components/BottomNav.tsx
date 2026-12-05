@@ -15,13 +15,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab, u
   const navItems: Array<{ id: string; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'home', label: t('navHome'), icon: Home },
     { id: 'explore', label: t('navExplore'), icon: Compass },
-    { id: 'messages', label: 'DM', icon: Mail },
-    { id: 'news', label: 'News', icon: Megaphone },
+    { id: 'messages', label: t('navMessages'), icon: Mail },
+    { id: 'news', label: t('navNews'), icon: Megaphone },
     { id: 'dictionary', label: t('navDictionary'), icon: BookOpen },
     { id: 'profile', label: t('navProfile'), icon: User },
   ];
   if (user?.is_admin) {
-    navItems.push({ id: 'admin', label: 'Admin', icon: Crown, badge: pendingNewsCount > 0 ? pendingNewsCount : undefined });
+    navItems.push({ id: 'admin', label: t('navAdmin'), icon: Crown, badge: pendingNewsCount > 0 ? pendingNewsCount : undefined });
   }
 
   return (

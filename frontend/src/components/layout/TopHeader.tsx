@@ -160,7 +160,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                             {textContent}
                           </p>
                           <span className="mt-1 block text-[10px] text-slate-500">
-                            {timeAgo(n.created_at)}
+                            {timeAgo(n.created_at, lang.toLowerCase())}
                           </span>
                         </div>
                         {isUnread && (

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { ArrowRight, Rocket, Sparkles, TrendingUp, X } from 'lucide-react';
 import { fetchNews, FollowUser, NewsItem, ProjectItem } from '../../api';
-import { useI18n } from '../../i18n';
+import { type LangCode, useI18n } from '../../i18n';
 import { UserAvatar } from '../UserAvatar';
 import { AccountBadge } from '../AccountBadge';
 
@@ -21,7 +21,7 @@ const FOOTER_LINK_KEYS = ['aboutUs', 'help', 'terms', 'privacy'];
 const TRENDING_KEYS = ['trendingDictionary', 'trendingHackathon', 'trendingStartup'];
 type FooterLinkKey = (typeof FOOTER_LINK_KEYS)[number];
 
-const INFO_CONTENT: Record<string, Record<FooterLinkKey, string>> = {
+const INFO_CONTENT: Record<LangCode, Record<FooterLinkKey, string>> = {
   AZ: {
     aboutUs: 'Turk Hub altı türk dövlətinin gənclərini layihə, bilik və mədəniyyət ətrafında birləşdirən Pan-Türk şəbəkəsidir.',
     help: 'Dəstək üçün support@turkhub.az ünvanına yazın. Hesab, təhlükəsizlik və icma qaydaları ilə bağlı suallarınızı cavablandıracağıq.',
@@ -58,22 +58,16 @@ const INFO_CONTENT: Record<string, Record<FooterLinkKey, string>> = {
     terms: 'Hormat, hakyky maglumat we howpsuz hyzmatdaşlyk esasy düzgünlerimizdir. Ählumumy kemsitme, azar bermek we spam kabul edilmeýär.',
     privacy: 'Profil we paýlaşma maglumatlaryny Turk Hub hyzmatyny işletmek üçin ulanýarys. Maglumatlaryňyzy satmaýarys; hasaby pozmak üçin goldawa ýazyň.',
   },
-  EN: {
-    aboutUs: 'Turk Hub is a Pan-Turkic youth network connecting young people from six Turkic states through projects, knowledge, and culture.',
-    help: 'For support, email support@turkhub.az. We can help with account access, safety, and community guidelines.',
-    terms: 'Respectful communication, authentic information, and safe collaboration are our core rules. Discrimination, harassment, and spam are not welcome.',
-    privacy: 'We use profile and post information to operate Turk Hub. We do not sell your data; contact support to delete your account.',
-  },
 };
 
-const InfoModal: React.FC<{ linkKey: FooterLinkKey; lang: string; title: string; onClose: () => void; closeLabel: string }> = ({
+const InfoModal: React.FC<{ linkKey: FooterLinkKey; lang: LangCode; title: string; onClose: () => void; closeLabel: string }> = ({
   linkKey,
   lang,
   title,
   onClose,
   closeLabel,
 }) => {
-  const content = INFO_CONTENT[lang] || INFO_CONTENT.EN;
+  const content = INFO_CONTENT[lang] || INFO_CONTENT.AZ;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -166,7 +160,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
               <span className="block text-[10px] text-slate-500">{item.category}</span>
             </button>
           ))}
-          {!latestNews.length && <p className="text-[11px] text-slate-500">No announcements yet</p>}
+          {!latestNews.length && <p className="text-[11px] text-slate-500">{t('noAnnouncementsYet')}</p>}
         </div>
       </div>
 
