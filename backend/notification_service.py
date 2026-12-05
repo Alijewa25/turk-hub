@@ -66,7 +66,6 @@ def serialize_notification(n: models.Notification, actor: Optional[models.User] 
             "id": actor.id,
             "full_name": actor.full_name,
             "username": actor.username,
-            "email": actor.email,
             "country": actor.country,
             "university": actor.university,
             "bio": actor.bio,

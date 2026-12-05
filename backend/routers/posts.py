@@ -58,14 +58,14 @@ def post_response(post: models.Post, current_user: models.User, db: Session) -> 
         source_lang=detect_translation_lang(post.body or ""),
         is_saved=is_saved,
         created_at=utc_datetime(post.created_at),
-        author=schemas.UserResponse.model_validate(post.author) if post.author else None,
+        author=schemas.PublicUserInfo.model_validate(post.author) if post.author else None,
     )
 
 
 def story_response(s: models.Story) -> schemas.StoryResponse:
     return schemas.StoryResponse(
         id=s.id,
-        user=schemas.UserResponse.model_validate(s.author) if s.author else schemas.UserResponse(id=0, full_name="", email=""),
+        user=schemas.PublicUserInfo.model_validate(s.author) if s.author else schemas.PublicUserInfo(id=0, full_name=""),
         country=s.country,
         text=s.text,
         media_url=s.media_url,
@@ -120,11 +120,7 @@ def create_post(
     return post_response(post, current_user, db)
 
 
-@router.get("/api/users/me/posts", response_model=List[schemas.PostResponse])
-@router.get("/users/me/posts", response_model=List[schemas.PostResponse])
-@router.get("/api/users/{user_id}/posts", response_model=List[schemas.PostResponse])
-@router.get("/users/{user_id}/posts", response_model=List[schemas.PostResponse])
-def user_posts(user_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def _list_user_posts(user_id: int, current_user: models.User, db: Session) -> List[schemas.PostResponse]:
     posts = safe_list_query(
         lambda: db.query(models.Post).filter(models.Post.user_id == user_id).order_by(models.Post.created_at.desc()).all(),
         db,
@@ -137,6 +133,25 @@ def user_posts(user_id: int, db: Session = Depends(get_db), current_user: models
         except Exception:
             logger.warning("Could not serialize post %s", getattr(p, "id", "?"), exc_info=True)
     return result
+
+
+@router.get("/api/users/me/posts", response_model=List[schemas.PostResponse])
+@router.get("/users/me/posts", response_model=List[schemas.PostResponse])
+def my_posts(
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return _list_user_posts(current_user.id, current_user, db)
+
+
+@router.get("/api/users/{user_id}/posts", response_model=List[schemas.PostResponse])
+@router.get("/users/{user_id}/posts", response_model=List[schemas.PostResponse])
+def user_posts(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return _list_user_posts(user_id, current_user, db)
 
 
 @router.get("/api/users/me/saved-posts", response_model=List[schemas.PostResponse])
@@ -229,7 +244,7 @@ def get_post(post_id: int, current_user: models.User = Depends(get_current_user)
 
 
 def comment_response(comment: models.Comment) -> dict:
-    author = schemas.UserResponse.model_validate(comment.author) if comment.author else None
+    author = schemas.PublicUserInfo.model_validate(comment.author) if comment.author else None
     return {
         "id": comment.id,
         "post_id": comment.post_id,
@@ -260,8 +275,8 @@ def delete_post(post_id: int, current_user: models.User = Depends(get_current_us
     return {"status": "ok", "deleted": True}
 
 
-@router.get("/api/posts/{post_id}/likes", response_model=List[schemas.UserResponse])
-@router.get("/posts/{post_id}/likes", response_model=List[schemas.UserResponse])
+@router.get("/api/posts/{post_id}/likes", response_model=List[schemas.PublicUserInfo])
+@router.get("/posts/{post_id}/likes", response_model=List[schemas.PublicUserInfo])
 def list_post_likes(post_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     post = db.query(models.Post).filter(models.Post.id == post_id).first()
     if not post:

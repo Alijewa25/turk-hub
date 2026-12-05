@@ -235,6 +235,24 @@ set_init_db_fn(init_db)
 # Try at import time for environments that do not run the ASGI lifespan.
 init_db()
 
+def _api_docs_enabled() -> bool:
+    override = os.getenv("ENABLE_API_DOCS")
+    if override is not None:
+        return override.strip().lower() in {"1", "true", "yes", "on"}
+
+    production_values = {"prod", "production"}
+    environment_names = (
+        "APP_ENV",
+        "ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT_NAME",
+        "VERCEL_ENV",
+    )
+    return not any(
+        os.getenv(name, "").strip().lower() in production_values
+        for name in environment_names
+    )
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -243,11 +261,15 @@ async def lifespan(_: FastAPI):
     yield
 
 
+API_DOCS_ENABLED = _api_docs_enabled()
 app = FastAPI(
     title="Türk Youth Hub API",
     description="Backend API for Turkic Youth Social Innovation Platform",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if API_DOCS_ENABLED else None,
+    redoc_url="/redoc" if API_DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if API_DOCS_ENABLED else None,
 )
 
 CORS_ORIGINS = [

@@ -61,6 +61,25 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 
+class PublicUserInfo(BaseModel):
+    id: int
+    full_name: str
+    username: Optional[str] = None
+    country: Optional[str] = None
+    university: Optional[str] = None
+    bio: Optional[str] = None
+    profile_picture: Optional[str] = None
+    avatar_url: Optional[str] = None
+    account_type: Literal["individual", "organization"] = "individual"
+    is_verified: bool = False
+    org_name: Optional[str] = None
+    org_category: Optional[str] = None
+    website: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
 class UserUpdate(BaseModel):
     username: Optional[str] = None
     full_name: Optional[str] = None
@@ -77,7 +96,7 @@ class UserUpdate(BaseModel):
     org_category: Optional[str] = None
     website: Optional[str] = None
 
-class UserFollowInfo(UserResponse):
+class UserFollowInfo(PublicUserInfo):
     role: Optional[str] = None
     followers_count: int = 0
     following_count: int = 0
@@ -100,7 +119,7 @@ class StoryCreate(BaseModel):
 
 class StoryResponse(BaseModel):
     id: int
-    user: UserResponse
+    user: PublicUserInfo
     country: Optional[str] = None
     text: Optional[str] = None
     media_url: Optional[str] = None
@@ -134,7 +153,7 @@ class NewsResponse(BaseModel):
     is_pinned: bool = False
     author_id: int
     created_at: Optional[datetime] = None
-    author: Optional[UserResponse] = None
+    author: Optional[PublicUserInfo] = None
 
     class Config:
         from_attributes = True
@@ -188,7 +207,7 @@ class PostResponse(BaseModel):
     source_lang: Optional[str] = None
     is_saved: bool = False
     created_at: Optional[datetime] = None
-    author: Optional[UserResponse] = None
+    author: Optional[PublicUserInfo] = None
 
     class Config:
         from_attributes = True
@@ -209,7 +228,7 @@ class CommentResponse(BaseModel):
     body: str
     source_lang: Optional[str] = None
     created_at: Optional[datetime] = None
-    author: Optional[UserResponse] = None
+    author: Optional[PublicUserInfo] = None
     replies: List["CommentResponse"] = []
 
     class Config:
@@ -285,8 +304,8 @@ class MessageResponse(BaseModel):
     content: str
     read: int = 0
     created_at: Optional[datetime] = None
-    sender: Optional[UserResponse] = None
-    receiver: Optional[UserResponse] = None
+    sender: Optional[PublicUserInfo] = None
+    receiver: Optional[PublicUserInfo] = None
 
     class Config:
         from_attributes = True
@@ -361,7 +380,7 @@ class NotificationResponse(BaseModel):
     message: Optional[str] = None
     is_read: int = 0
     created_at: Optional[datetime] = None
-    actor: Optional[UserResponse] = None
+    actor: Optional[PublicUserInfo] = None
 
     class Config:
         from_attributes = True

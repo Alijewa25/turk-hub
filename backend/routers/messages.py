@@ -285,8 +285,8 @@ def get_messages(user_id: int, current_user: models.User = Depends(get_current_u
                 content=m.content,
                 read=m.read,
                 created_at=m.created_at,
-                sender=schemas.UserResponse.model_validate(m.sender) if m.sender else None,
-                receiver=schemas.UserResponse.model_validate(m.receiver) if m.receiver else None,
+                sender=schemas.PublicUserInfo.model_validate(m.sender) if m.sender else None,
+                receiver=schemas.PublicUserInfo.model_validate(m.receiver) if m.receiver else None,
             ))
         except Exception:
             logger.warning("Could not serialize message %s", getattr(m, "id", "?"), exc_info=True)
@@ -326,8 +326,8 @@ async def send_message(payload: schemas.MessageCreate, current_user: models.User
         content=msg.content,
         read=msg.read,
         created_at=msg.created_at,
-        sender=schemas.UserResponse.model_validate(current_user),
-        receiver=schemas.UserResponse.model_validate(receiver),
+        sender=schemas.PublicUserInfo.model_validate(current_user),
+        receiver=schemas.PublicUserInfo.model_validate(receiver),
     )
     push_user_notification(
         receiver.id,

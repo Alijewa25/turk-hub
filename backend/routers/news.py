@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 import models
@@ -26,29 +26,35 @@ def news_response(item: models.News) -> schemas.NewsResponse:
         is_pinned=bool(item.is_pinned),
         author_id=item.author_id,
         created_at=created_at,
-        author=schemas.UserResponse.model_validate(item.author) if item.author else None,
+        author=schemas.PublicUserInfo.model_validate(item.author) if item.author else None,
     )
 
 
 @router.get("/api/news", response_model=List[schemas.NewsResponse])
 @router.get("/news", response_model=List[schemas.NewsResponse])
-def approved_news(db: Session = Depends(get_db)):
+def approved_news(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
     items = db.query(models.News).filter(models.News.status == "approved").order_by(
         models.News.is_pinned.desc(),
         models.News.created_at.desc(),
-    ).all()
+    ).offset(offset).limit(limit).all()
     return [news_response(item) for item in items]
 
 
 @router.get("/api/news/my-submissions", response_model=List[schemas.NewsResponse])
 @router.get("/news/my-submissions", response_model=List[schemas.NewsResponse])
 def my_news_submissions(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     items = db.query(models.News).filter(models.News.author_id == current_user.id).order_by(
         models.News.created_at.desc()
-    ).all()
+    ).offset(offset).limit(limit).all()
     return [news_response(item) for item in items]
 
 

@@ -3,7 +3,7 @@ import io
 import logging
 import os
 from typing import Callable, List, Optional
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import ValidationError
 from sqlalchemy import func, or_
@@ -15,6 +15,7 @@ import schemas
 from auth_utils import create_access_token, get_current_user, hash_password, verify_password
 from database import get_db
 from db_utils import safe_first_query, safe_list_query
+from auth_rate_limit import LOGIN_RATE_LIMITER
 from media_utils import upload_to_cloudinary
 from notification_service import create_notification
 
@@ -159,7 +160,6 @@ def follow_info(
     return schemas.UserFollowInfo(
         id=user.id,
         full_name=user.full_name,
-        email=user.email,
         username=user.username,
         country=user.country,
         university=user.university,
@@ -168,7 +168,6 @@ def follow_info(
         profile_picture=avatar,
         avatar_url=avatar,
         account_type=getattr(user, "account_type", "individual") or "individual",
-        is_admin=bool(getattr(user, "is_admin", False)),
         is_verified=bool(getattr(user, "is_verified", False)),
         org_name=getattr(user, "org_name", None),
         org_category=getattr(user, "org_category", None),
@@ -239,7 +238,13 @@ def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
 @router.post("/api/auth/login", response_model=schemas.Token)
 @router.post("/login", response_model=schemas.Token)
 @router.post("/auth/login", response_model=schemas.Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
+    client_ip = request.client.host if request.client else "unknown"
+    LOGIN_RATE_LIMITER.consume(client_ip, form_data.username)
     try:
         return _run_auth_db_operation(
             lambda: _login_user(form_data, db),
@@ -293,6 +298,8 @@ def list_users(
     query: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     username: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -305,10 +312,13 @@ def list_users(
         db_query = db_query.filter(
             (models.User.full_name.ilike(pattern)) |
             (models.User.username.ilike(pattern)) |
-            (models.User.org_name.ilike(pattern)) |
-            (models.User.email.ilike(pattern))
+            (models.User.org_name.ilike(pattern))
         )
-    users = safe_list_query(lambda: db_query.all(), db, "users")
+    users = safe_list_query(
+        lambda: db_query.order_by(models.User.id.asc()).offset(offset).limit(limit).all(),
+        db,
+        "users",
+    )
 
     result = []
     for u in users:
@@ -474,11 +484,18 @@ async def upload_avatar(
 @router.get("/api/users/{user_id}/followers", response_model=List[schemas.UserFollowInfo])
 def list_followers(
     user_id: int,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     follows = safe_list_query(
-        lambda: db.query(models.Follow).filter(models.Follow.followed_id == user_id).all(),
+        lambda: db.query(models.Follow)
+        .filter(models.Follow.followed_id == user_id)
+        .order_by(models.Follow.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all(),
         db,
         "followers",
     )
@@ -501,11 +518,18 @@ def list_followers(
 @router.get("/users/{user_id}/following", response_model=List[schemas.UserFollowInfo])
 def list_following(
     user_id: int,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     follows = safe_list_query(
-        lambda: db.query(models.Follow).filter(models.Follow.follower_id == user_id).all(),
+        lambda: db.query(models.Follow)
+        .filter(models.Follow.follower_id == user_id)
+        .order_by(models.Follow.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all(),
         db,
         "following",
     )
