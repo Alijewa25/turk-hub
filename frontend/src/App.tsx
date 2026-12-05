@@ -26,6 +26,7 @@ import {
   AUTH_EXPIRED_EVENT,
   createNotificationWebSocket,
   createProject,
+  deleteStory,
   DirectMessage,
   fetchCurrentUser,
   fetchAdminStats,
@@ -38,6 +39,7 @@ import {
   followUser,
   FollowUser,
   joinProject,
+  isStoryActive,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NotificationItem,
@@ -45,6 +47,7 @@ import {
   ProjectItem,
   publishStory,
   StoryItem,
+  storyTimestampMs,
   timeAgo,
   unfollowUser,
 } from './api';
@@ -145,7 +148,9 @@ export function App() {
 
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [storiesLoaded, setStoriesLoaded] = useState(false);
-  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [storyDeleteError, setStoryDeleteError] = useState(false);
+  const [viewerUserId, setViewerUserId] = useState<number | null>(null);
+  const [viewerIndex, setViewerIndex] = useState(0);
   const [seenIds, setSeenIds] = useState<Set<number>>(loadSeenStories);
 
   const [suggestions, setSuggestions] = useState<FollowUser[]>([]);
@@ -163,6 +168,11 @@ export function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const notificationsFetchInFlight = useRef(false);
+
+  const activeStories = stories.filter(isStoryActive);
+  const viewingStories = activeStories
+    .filter((story) => story.user.id === viewerUserId)
+    .sort((a, b) => (storyTimestampMs(a.created_at) ?? 0) - (storyTimestampMs(b.created_at) ?? 0));
   const [incomingDirectMessage, setIncomingDirectMessage] = useState<DirectMessage | null>(null);
   const [highlightedPostId, setHighlightedPostId] = useState<number | null>(null);
 
@@ -302,7 +312,7 @@ export function App() {
 
     fetchStories(token)
       .then((data) => {
-        setStories(data);
+        setStories(data.filter(isStoryActive));
         setStoriesLoaded(true);
       })
       .catch(() => setStoriesLoaded(true));
@@ -314,6 +324,23 @@ export function App() {
       })
       .catch(() => undefined);
   }, [token, refreshFeed]);
+
+  useEffect(() => {
+    const expirationTimer = window.setInterval(() => {
+      setStories((current) => current.filter(isStoryActive));
+    }, 60_000);
+    return () => window.clearInterval(expirationTimer);
+  }, []);
+
+  useEffect(() => {
+    if (viewerUserId === null) return;
+    if (viewingStories.length === 0) {
+      setViewerUserId(null);
+      setViewerIndex(0);
+    } else if (viewerIndex >= viewingStories.length) {
+      setViewerIndex(viewingStories.length - 1);
+    }
+  }, [viewerUserId, viewerIndex, viewingStories.length]);
 
   const loadProjects = useCallback(async () => {
     if (!token) return;
@@ -410,7 +437,7 @@ export function App() {
         user?.country,
         media?.image_url || media?.file_url || null
       );
-      setStories((prev) => [story, ...prev]);
+      setStories((prev) => [story, ...prev.filter((item) => item.id !== story.id && isStoryActive(item))]);
       setShowCreate(false);
       return;
     }
@@ -442,25 +469,46 @@ export function App() {
     setActiveTab('home');
   };
 
-  const selectStory = (story: StoryItem) => {
-    const idx = stories.findIndex((s) => s.id === story.id);
-    if (idx === -1) return;
-    const seen = new Set(seenIds);
-    seen.add(story.id);
-    setSeenIds(seen);
-    localStorage.setItem('th_seen_stories', JSON.stringify([...seen]));
-    setViewerIndex(idx);
+  const markStorySeen = (story: StoryItem) => {
+    const next = new Set(seenIds);
+    next.add(story.id);
+    setSeenIds(next);
+    localStorage.setItem('th_seen_stories', JSON.stringify([...next]));
+  };
+
+  const selectStories = (group: StoryItem[]) => {
+    const activeGroup = group
+      .filter(isStoryActive)
+      .sort((a, b) => (storyTimestampMs(a.created_at) ?? 0) - (storyTimestampMs(b.created_at) ?? 0));
+    if (!activeGroup.length) return;
+    setViewerUserId(activeGroup[0].user.id);
+    setViewerIndex(0);
+    markStorySeen(activeGroup[0]);
   };
 
   const navStory = (index: number) => {
-    const story = stories[index];
-    if (story) {
-      const seen = new Set(seenIds);
-      seen.add(story.id);
-      setSeenIds(seen);
-      localStorage.setItem('th_seen_stories', JSON.stringify([...seen]));
-    }
+    const story = viewingStories[index];
+    if (!story) return;
     setViewerIndex(index);
+    markStorySeen(story);
+  };
+
+  const handleDeleteStory = async (story: StoryItem) => {
+    setStoryDeleteError(false);
+    setStories((current) => current.filter((item) => item.id !== story.id));
+    try {
+      await deleteStory(token, story.id);
+    } catch (error) {
+      setStoryDeleteError(true);
+      if (isStoryActive(story)) {
+        setStories((current) => current.some((item) => item.id === story.id)
+          ? current
+          : [...current, story].sort(
+            (a, b) => (storyTimestampMs(b.created_at) ?? 0) - (storyTimestampMs(a.created_at) ?? 0),
+          ));
+      }
+      throw error;
+    }
   };
 
   const toggleFollow = async (id: number) => {
@@ -615,13 +663,17 @@ export function App() {
           {activeTab === 'home' && (
             <>
               <StoriesBar
-                stories={stories}
+                stories={activeStories}
+                ownUserId={user?.id}
                 ownAvatar={user?.avatar_url ?? user?.profile_picture}
                 ownName={user?.full_name}
                 seenIds={seenIds}
-                onSelectStory={selectStory}
+                onSelectStories={selectStories}
                 onAddStory={() => openCreate('story')}
               />
+              {storyDeleteError && (
+                <p className="mb-3 text-center text-xs text-red-400" role="alert">{t('storyDeleteFailed')}</p>
+              )}
               {!storiesLoaded && (
                 <div className="mb-4 text-[11px] text-neutral-500 animate-pulse">{t('loading')}</div>
               )}
@@ -839,12 +891,18 @@ export function App() {
         onPublish={handlePublish}
       />
 
-      {viewerIndex !== null && stories.length > 0 && (
+      {viewerUserId !== null && viewingStories.length > 0 && (
         <StoryViewer
-          stories={stories}
+          stories={viewingStories}
           index={viewerIndex}
-          onClose={() => setViewerIndex(null)}
+          ownUserId={user?.id}
+          onClose={() => setViewerUserId(null)}
           onNav={navStory}
+          onDelete={handleDeleteStory}
+          onAddStory={() => {
+            setViewerUserId(null);
+            openCreate('story');
+          }}
         />
       )}
     </div>

@@ -4,7 +4,7 @@ import logging
 import os
 import uuid
 from typing import Any, List, Optional
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
@@ -69,7 +69,7 @@ def story_response(s: models.Story) -> schemas.StoryResponse:
         country=s.country,
         text=s.text,
         media_url=s.media_url,
-        created_at=s.created_at,
+        created_at=utc_datetime(s.created_at),
     )
 
 
@@ -410,10 +410,11 @@ def story_feed(
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=24)
     stories = safe_list_query(
         lambda: db.query(models.Story).order_by(
             models.Story.created_at.desc()
-        ).limit(limit).all(),
+        ).filter(models.Story.created_at > cutoff).limit(limit).all(),
         db,
         "stories",
     )
@@ -443,3 +444,20 @@ def create_story(
     db.commit()
     db.refresh(story)
     return story_response(story)
+
+
+@router.delete("/api/stories/{story_id}")
+@router.delete("/stories/{story_id}")
+def delete_story(
+    story_id: int,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    story = db.query(models.Story).filter(models.Story.id == story_id).first()
+    if not story:
+        raise HTTPException(status_code=404, detail="Story tapılmadı")
+    if story.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    db.delete(story)
+    db.commit()
+    return {"status": "ok", "deleted": True}

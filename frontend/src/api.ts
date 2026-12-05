@@ -90,6 +90,18 @@ export interface StoryItem {
   created_at?: string | null;
 }
 
+export function storyTimestampMs(value?: string | null): number | null {
+  if (!value) return null;
+  const utcValue = /(?:z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`;
+  const timestamp = Date.parse(utcValue);
+  return Number.isNaN(timestamp) ? null : timestamp;
+}
+
+export function isStoryActive(story: Pick<StoryItem, 'created_at'>, now = Date.now()): boolean {
+  const createdAt = storyTimestampMs(story.created_at);
+  return createdAt !== null && createdAt + 24 * 60 * 60 * 1000 > now;
+}
+
 export interface FollowUser extends StoryAuthor {
   role?: string | null;
   followers_count: number;
@@ -633,15 +645,32 @@ export async function createProject(
 export async function fetchStories(token: string | null): Promise<StoryItem[]> {
   try {
     const res = await axios.get(`${API_URL}/api/stories/feed`, { headers: headers(token) });
-    return Array.isArray(res.data) ? res.data : [];
+    return Array.isArray(res.data) ? res.data.filter(isStoryActive) : [];
   } catch (err) {
     logApiFailure('fetchStories', err);
     try {
       const res = await axios.get(`${API_URL}/stories/feed`, { headers: headers(token) });
-      return Array.isArray(res.data) ? res.data : [];
+      return Array.isArray(res.data) ? res.data.filter(isStoryActive) : [];
     } catch (fallbackErr) {
       logApiFailure('fetchStories fallback', fallbackErr);
       return [];
+    }
+  }
+}
+
+export async function deleteStory(token: string | null, storyId: number): Promise<void> {
+  try {
+    await axios.delete(`${API_URL}/api/stories/${storyId}`, { headers: headers(token) });
+  } catch (err: any) {
+    if (err?.response?.status !== 404) {
+      logApiFailure('deleteStory', err);
+      throw friendlyError(err, 'Hekayəni silmək mümkün olmadı.');
+    }
+    try {
+      await axios.delete(`${API_URL}/stories/${storyId}`, { headers: headers(token) });
+    } catch (fallbackErr) {
+      logApiFailure('deleteStory fallback', fallbackErr);
+      throw friendlyError(fallbackErr, 'Hekayəni silmək mümkün olmadı.');
     }
   }
 }

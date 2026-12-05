@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { mediaUrl, StoryItem } from '../api';
 import { useI18n } from '../i18n';
 import { UserAvatar } from './UserAvatar';
@@ -7,17 +7,31 @@ import { UserAvatar } from './UserAvatar';
 interface StoryViewerProps {
   stories: StoryItem[];
   index: number;
+  ownUserId?: number;
   onClose: () => void;
   onNav: (index: number) => void;
+  onDelete: (story: StoryItem) => Promise<void>;
+  onAddStory: () => void;
 }
 
 const PROGRESS_MS = 5000;
 
-export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, index, onClose, onNav }) => {
+export const StoryViewer: React.FC<StoryViewerProps> = ({
+  stories,
+  index,
+  ownUserId,
+  onClose,
+  onNav,
+  onDelete,
+  onAddStory,
+}) => {
   const { t } = useI18n();
   const story = stories[index];
   const [progress, setProgress] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isOwnStory = story?.user.id === ownUserId;
 
   const next = useCallback(() => {
     if (index + 1 < stories.length) {
@@ -29,6 +43,19 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, index, onClos
 
   const prev = () => {
     if (index > 0) onNav(index - 1);
+  };
+
+  const handleDelete = async () => {
+    if (!story || deleting || !window.confirm(t('deleteStoryConfirm'))) return;
+    setDeleting(true);
+    setDeleteError(false);
+    try {
+      await onDelete(story);
+    } catch {
+      setDeleteError(true);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   useEffect(() => {
@@ -126,6 +153,30 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ stories, index, onClos
             <ChevronRight className="w-5 h-5" />
           </button>
         </div>
+        {isOwnStory && (
+          <div className="flex flex-col gap-2 px-4 pb-4">
+            {deleteError && <p className="text-center text-xs text-red-400" role="alert">{t('storyDeleteFailed')}</p>}
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="flex items-center gap-2 rounded-lg border border-red-500/40 px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                {t('deleteStory')}
+              </button>
+              <button
+                type="button"
+                onClick={onAddStory}
+                className="flex items-center gap-2 rounded-lg border border-skyBlue/40 px-3 py-2 text-xs text-skyBlue hover:bg-skyBlue/10"
+              >
+                <Plus className="h-4 w-4" />
+                {t('addStory')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
