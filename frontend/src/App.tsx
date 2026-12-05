@@ -356,6 +356,11 @@ export function App() {
     else sessionStorage.removeItem('th_profile_user_id');
   }, [activeTab, profileViewUserId]);
 
+  const ownPosts = useMemo(() => [
+    ...userPosts,
+    ...feedPosts.filter((p) => p.authorId === user?.id && !userPosts.some((u) => u.id === p.id)),
+  ], [userPosts, feedPosts, user?.id]);
+
   if (!authResolved) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-black text-sm text-slate-400" role="status">
@@ -600,10 +605,6 @@ export function App() {
   const serverIds = new Set(feedPosts.map((p) => p.id));
   const localOnly = userPosts.filter((p) => !serverIds.has(p.id));
   const displayFeed = [...localOnly, ...feedPosts];
-  const ownPosts = useMemo(() => [
-    ...userPosts,
-    ...feedPosts.filter((p) => p.authorId === user?.id && !userPosts.some((u) => u.id === p.id)),
-  ], [userPosts, feedPosts, user?.id]);
   const handleSavedChange = (postId: string | number, isSaved: boolean) => {
     const update = (post: PostData) => (String(post.id) === String(postId) ? { ...post, is_saved: isSaved } : post);
     setFeedPosts((prev) => prev.map(update));
